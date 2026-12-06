@@ -130,9 +130,13 @@
   .errors li { color: var(--stop); font-size: .88rem; }
 
   /* ---------- bot cards (the one bold element) ---------- */
-  .bots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin: 26px 0 28px; }
-  @media (max-width: 1100px) { .bots { grid-template-columns: 1fr 1fr; } }
+  .bots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; margin: 26px 0 28px; }
+  @media (max-width: 1300px) { .bots { grid-template-columns: 1fr 1fr; } }
   @media (max-width: 760px) { .bots { grid-template-columns: 1fr; } }
+  .bot.b4 { border-color: #8e44ad; }
+  .bot.b4 .how button { border-color: #8e44ad; }
+  .bot.b4 .how button.main { background: #8e44ad; color: #fff; }
+  .tag.t { background: #8e44ad; }
   .bot.b3 { border-color: #00876a; }
   .bot.b3 .how button { border-color: #00876a; }
   .bot.b3 .how button.main { background: #00876a; color: #fff; }
@@ -267,6 +271,24 @@
           <button type="button" data-how="pab_exit">Exit</button>
         </div>
       </article>
+      <article class="bot b4" id="card-t">
+        <div class="top"><span class="dot" id="dot-t" aria-hidden="true"></span><h2>Trend Bot</h2><span class="mode" id="mode-t"></span></div>
+        <div class="sub" id="sub-t">Waiting for data…</div>
+        <div class="nums">
+          <div><div class="k">Open trades</div><div class="v" id="t-open">–</div></div>
+          <div><div class="k">Open P/L</div><div class="v" id="t-opl">–</div></div>
+          <div><div class="k">Today (closed)</div><div class="v" id="t-today">–</div></div>
+          <div><div class="k">All closed</div><div class="v" id="t-net">–</div></div>
+          <div><div class="k">Capital (balance)</div><div class="v" id="t-bal">–</div></div>
+          <div><div class="k">Equity now</div><div class="v" id="t-nav">–</div></div>
+        </div>
+        <div class="how" role="group" aria-label="How the Trend Bot works">
+          <button type="button" class="main" data-how="trend">How it works</button>
+          <button type="button" data-how="HAT01">HAT-01</button>
+          <button type="button" data-how="MAMA01">MAMA-01</button>
+          <button type="button" data-how="TRE01">TRE-01</button>
+        </div>
+      </article>
     </div>
 
     <section class="panel">
@@ -282,7 +304,7 @@
     <section class="panel">
       <h2>Closed trades</h2>
       <div class="fsel" role="group" aria-label="Filter closed trades">
-        <label>Bot<select id="f-bot"><option value="">All bots</option><option value="a">Trade Agent</option><option value="s">RSI, VWAP, Gaussian Filter</option><option value="p">Price Action Bot</option></select></label>
+        <label>Bot<select id="f-bot"><option value="">All bots</option><option value="a">Trade Agent</option><option value="s">RSI, VWAP, Gaussian Filter</option><option value="p">Price Action Bot</option><option value="t">Trend Bot</option></select></label>
         <label>Timeframe<select id="f-tf"><option value="">All</option></select></label>
         <label>Market<select id="f-mkt"><option value="">All</option></select></label>
         <label>Strategy<select id="f-strat"><option value="">All</option></select></label>
@@ -305,7 +327,7 @@
       <section class="panel">
         <h2>Running P/L, closed trades</h2>
         <p class="hint">Total profit or loss after each closed trade, 0.01 lot.</p>
-        <div class="legend-row"><span><i style="background:#257de0"></i>Trade Agent</span><span><i style="background:#f47230"></i>RSI, VWAP, Gaussian Filter</span><span><i style="background:#00b894"></i>Price Action Bot</span></div>
+        <div class="legend-row"><span><i style="background:#257de0"></i>Trade Agent</span><span><i style="background:#f47230"></i>RSI, VWAP, Gaussian Filter</span><span><i style="background:#00b894"></i>Price Action Bot</span><span><i style="background:#8e44ad"></i>Trend Bot</span></div>
         <div class="chart" id="ch-equity"></div>
       </section>
       <section class="panel">
@@ -315,6 +337,7 @@
         <div class="chart" id="ch-daily-a"></div>
         <div class="chart" id="ch-daily-s" style="margin-top:18px"></div>
         <div class="chart" id="ch-daily-p" style="margin-top:18px"></div>
+        <div class="chart" id="ch-daily-t" style="margin-top:18px"></div>
       </section>
       <section class="panel">
         <h2>Trade Agent: P/L per setup</h2>
@@ -418,6 +441,17 @@
       </section>
     </div>
 
+    <h2 class="part">Trend Bot, step by step</h2>
+    <div id="trend-box">
+      <p class="hint" id="trend-note">Gold M5. All 3 strategies share one OANDA account; the bot sends only the net order.</p>
+      <div class="strats" id="trend-strats"></div>
+      <section class="panel" style="margin-top:20px">
+        <h2>Bot log</h2>
+        <p class="hint">Every signal, exit and net order, newest first.</p>
+        <ul class="slips" id="trend-events"></ul>
+      </section>
+    </div>
+
     <section class="panel" id="err-panel" hidden>
       <h2>Errors</h2>
       <ul class="errors" id="errors"></ul>
@@ -513,7 +547,8 @@ function dur(ms) {
   if (h) return `${h}h ${String(m % 60).padStart(2, '0')}m`;
   return `${m} min`;
 }
-const BOT_A = 'Trade Agent', BOT_S = 'RSI, VWAP, Gaussian Filter', BOT_P = 'Price Action Bot';
+const BOT_A = 'Trade Agent', BOT_S = 'RSI, VWAP, Gaussian Filter', BOT_P = 'Price Action Bot', BOT_T = 'Trend Bot';
+const C_T = '#8e44ad';
 const SNAME = { S01: 'EMA 9/21 + RSI 14', S02: 'VWAP + EMA 9', GAU: 'Gaussian 50/14' };
 
 /** @type {Object<string, HowJSON>} */
@@ -569,6 +604,24 @@ const HOW = {
     <li><b>Break-even</b>: at +1R the stop moves to the entry price.</li>
     <li><b>Trailing</b>: from +1.5R the stop stays 1R behind the best price; it only moves toward profit.</li>
     <li>Stop and target in the same candle count as a stop. Friday 16:45 New York closes everything.</li></ul>` },
+  trend: { title: 'Trend Bot: how it works', lead: '3 trend strategies on gold, 5-minute candles, 1 unit each, one OANDA demo account.', html: `
+    <ol><li>After each 5-minute close the bot checks HAT-01, MAMA-01 and TRE-01 on gold.</li>
+    <li>Each strategy has its own slot (long, short or flat). A new trade needs a fresh signal; an opposite signal reverses the slot.</li>
+    <li>The bot adds the 3 slots and sends OANDA only the net order (tag TREND-BOT). Each strategy's own results are kept by the bot.</li>
+    <li>No stop-loss, no take-profit: the exit rule closes the trade. Everything closes Friday 16:45 New York. No new trades 16:30–18:15 New York.</li></ol>
+    <p>Not backtested yet. Demo only.</p>` },
+  HAT01: { title: 'HAT-01 · Heikin Ashi MA + EMA 210', lead: 'HA MA = SMA 150 of the Heikin Ashi average (open+high+low+close)/4.', html: `
+    <ul><li><b>Buy</b>: first closed candle where the HA MA is rising (green), the close is above EMA 210 and above the HA MA.</li>
+    <li><b>Sell</b>: HA MA falling (red), close below EMA 210 and below the HA MA.</li>
+    <li><b>Exit</b>: any one of the 3 conditions is no longer true. Order at the next candle open.</li></ul>` },
+  MAMA01: { title: 'MAMA-01 · MA of MA + EMA 210', lead: 'MA of MA = EMA 20 of (EMA 20 of close).', html: `
+    <ul><li><b>Buy</b>: first closed candle where the MA of MA is rising, the close is above EMA 210 and above the MA of MA.</li>
+    <li><b>Sell</b>: MA of MA falling, close below EMA 210 and below the MA of MA.</li>
+    <li><b>Exit</b>: any one of the 3 conditions is no longer true.</li></ul>` },
+  TRE01: { title: 'TRE-01 · TRAMA + EMA 210 + CHOP-01', lead: 'TRAMA (99) trend line with a no-trade box.', html: `
+    <ul><li><b>Buy</b>: first closed candle above TRAMA and above EMA 210, outside a CHOP-01 box. <b>Sell</b>: below both.</li>
+    <li><b>CHOP-01 box</b>: TRAMA moved less than $1 in 10 candles and EMA 5 is within $10 of TRAMA → no trade.</li>
+    <li><b>Exit</b>: close below TRAMA or below EMA 210 (buy), above either (sell), or a CHOP-01 box starts.</li></ul>` },
   S01: { title: 'S01 · EMA 9/21 + RSI 14', lead: 'Moving-average cross with an RSI filter.', html: `
     <ul><li><b>Buy</b>: EMA 9 crosses above EMA 21 on a closed candle and RSI(14) is above 50 on that candle.</li>
     <li><b>Sell</b>: EMA 9 crosses below EMA 21 and RSI(14) is below 40.</li>
@@ -607,7 +660,7 @@ async function fileText(g, name) {
   return raw.startsWith('gz:') ? await gunzip(raw.slice(3)) : raw;
 }
 
-/** @returns {Promise<{a: AgentStatus|null, s: StratStatus|null, p: StratStatus|null}>} */
+/** @returns {Promise<{a: AgentStatus|null, s: StratStatus|null, p: StratStatus|null, t: StratStatus|null}>} */
 async function load(id) {
   const r = await fetch(`https://api.github.com/gists/${encodeURIComponent(id)}`, { cache: 'no-store' });
   if (r.status === 404) throw new Error('No gist with that ID. Check the ID and that the gist exists.');
@@ -617,20 +670,23 @@ async function load(id) {
   const ta = await fileText(g, 'status.json');
   const ts = await fileText(g, 'strat_status.json');
   const tp = await fileText(g, 'pab_status.json');
+  const tt = await fileText(g, 'trend_status.json');
   /** @type {AgentStatus|null} */ let a = null;
   /** @type {StratStatus|null} */ let s = null;
   try { const x = JSON.parse(ta || '{}'); a = x && x.updated && x.today ? x : null; } catch (e) { a = null; }
   try { const x = JSON.parse(ts || '{}'); s = x && x.updated && x.strategies ? x : null; } catch (e) { s = null; }
   /** @type {StratStatus|null} */ let pb = null;
   try { const x = JSON.parse(tp || '{}'); pb = x && x.updated && x.strategies ? x : null; } catch (e) { pb = null; }
-  if (!a && !s && !pb) throw new Error('The gist is found, but neither bot has written to it yet. Check GIST_ID and GIST_TOKEN in each bot\'s .env.');
-  return { a, s, p: pb };
+  /** @type {StratStatus|null} */ let tb = null;
+  try { const x = JSON.parse(tt || '{}'); tb = x && x.updated && x.strategies ? x : null; } catch (e) { tb = null; }
+  if (!a && !s && !pb && !tb) throw new Error('The gist is found, but no bot has written to it yet. Check GIST_ID and GIST_TOKEN in each bot\'s .env.');
+  return { a, s, p: pb, t: tb };
 }
 
 /** @param {string} iso */
 const ageMin = (iso) => (Date.now() - new Date(iso).getTime()) / 60000;
 
-/** @param {'a'|'s'|'p'} k @param {{updated: string, mode: string, account: string, market_open: boolean}|null} st @param {string} extra */
+/** @param {'a'|'s'|'p'|'t'} k @param {{updated: string, mode: string, account: string, market_open: boolean}|null} st @param {string} extra */
 function cardHead(k, st, extra) {
   const fresh = st ? ageMin(st.updated) <= STALE_MIN : false;
   $('dot-' + k).className = 'dot ' + (st ? (fresh ? 'ok' : 'bad') : '');
@@ -690,20 +746,22 @@ function passFilters(r) {
   return true;
 }
 
-/** @param {{a: AgentStatus|null, s: StratStatus|null, p: StratStatus|null}} d */
+/** @param {{a: AgentStatus|null, s: StratStatus|null, p: StratStatus|null, t: StratStatus|null}} d */
 function render(d) {
-  const a = d.a, s = d.s, pb = d.p;
+  const a = d.a, s = d.s, pb = d.p, tb = d.t;
   const fa = cardHead('a', a, '');
   const fs = cardHead('s', s, s ? ' · 72 slots, net orders, no slot blocks another' : '');
   const fp = cardHead('p', pb, pb ? ' · 24 slots, net orders, stops kept by the bot' : '');
-  const nRun = [fa, fs, fp].filter(Boolean).length;
+  const ft = cardHead('t', tb, tb ? ' · 3 strategies, gold M5, net orders' : '');
+  const nRun = [fa, fs, fp, ft].filter(Boolean).length;
   $('dot').className = 'dot ' + (nRun ? 'ok' : 'bad');
-  $('headline').textContent = nRun === 3 ? 'All 3 bots running' : (nRun ? `${nRun} of 3 bots running` : 'Bots not updating');
+  $('headline').textContent = nRun === 4 ? 'All 4 bots running' : (nRun ? `${nRun} of 4 bots running` : 'Bots not updating');
   $('facts').innerHTML = `<span>Page checks every ${REFRESH_MS / 1000} s</span><span>Times shown in your time zone and New York</span>`;
   const warn = [];
   if (a && !fa) warn.push('Trade Agent: no update for over 15 minutes. On the server: <code>systemctl status trade-agents</code>');
   if (s && !fs) warn.push('RSI, VWAP, Gaussian Filter: no update for over 15 minutes. On the server: <code>systemctl status rsi-vwap-gaussian</code>');
   if (pb && !fp) warn.push('Price Action Bot: no update for over 15 minutes. On the server: <code>systemctl status price-action-bot</code>');
+  if (tb && !ft) warn.push('Trend Bot: no update for over 15 minutes. On the server: <code>systemctl status trend-bots</code>');
   $('alert').innerHTML = warn.map((w) => `<p class="alert">${w}</p>`).join('');
 
   // ---- bot cards ----
@@ -716,7 +774,7 @@ function render(d) {
   setMoney('s-opl', s ? s.open_trades.reduce((t, x) => t + x.unrealized, 0) : null);
   setMoney('s-today', s ? s.today_net : null);
   setMoney('s-net', s ? s.net : null);
-  for (const [k, st] of /** @type {[string, {capital?: CapitalJSON}|null][]} */ ([['a', a], ['s', s], ['p', pb]])) {
+  for (const [k, st] of /** @type {[string, {capital?: CapitalJSON}|null][]} */ ([['a', a], ['s', s], ['p', pb], ['t', tb]])) {
     const c = st && st.capital && st.capital.balance ? st.capital : null;
     const big = (/** @type {number} */ x) => '$' + x.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     $(k + '-bal').textContent = c ? big(c.balance) : '–';
@@ -727,6 +785,10 @@ function render(d) {
   setMoney('p-opl', pb ? pb.open_trades.reduce((t, x) => t + x.unrealized, 0) : null);
   setMoney('p-today', pb ? pb.today_net : null);
   setMoney('p-net', pb ? pb.net : null);
+  $('t-open').textContent = tb ? String(tb.open_trades.length) : '–';
+  setMoney('t-opl', tb ? tb.open_trades.reduce((t, x) => t + x.unrealized, 0) : null);
+  setMoney('t-today', tb ? tb.today_net : null);
+  setMoney('t-net', tb ? tb.net : null);
 
   // ---- shared tables ----
   openRows = [];
@@ -739,6 +801,9 @@ function render(d) {
   if (pb) for (const x of pb.open_trades) openRows.push({ bot: 'p', strategy: 'PAB', tf: x.tf || '', instrument: x.symbol || 'XAU_USD',
     side: x.side, open_time: x.open_time, close_time: '', entry: x.entry, exit: 0, stop: x.stop,
     tp: x.target ? `${px(x.target, x.symbol || 'XAU_USD')} (3R)` : '—', pl: x.unrealized, reason: '', updates: x.updates || [] });
+  if (tb) for (const x of tb.open_trades) openRows.push({ bot: 't', strategy: x.strategy, tf: x.tf || 'M5', instrument: x.symbol || 'XAU_USD',
+    side: x.side, open_time: x.open_time, close_time: '', entry: x.entry, exit: 0, stop: 0, tp: 'none (exit rule or Friday 16:45 NY)',
+    pl: x.unrealized, reason: '', updates: x.updates || [] });
   openRows.forEach(splitTf);
   openRows.sort((p, q) => q.open_time.localeCompare(p.open_time));
 
@@ -749,6 +814,9 @@ function render(d) {
     side: x.side, open_time: x.open_time, close_time: x.close_time, entry: x.entry, exit: x.exit, stop: 0, tp: '', pl: x.pl,
     reason: x.reason, updates: [] });
   if (pb) for (const x of pb.closed) closedRows.push({ bot: 'p', strategy: 'PAB', tf: x.tf || '', instrument: x.symbol || 'XAU_USD',
+    side: x.side, open_time: x.open_time, close_time: x.close_time, entry: x.entry, exit: x.exit, stop: 0, tp: '', pl: x.pl,
+    reason: x.reason, updates: [] });
+  if (tb) for (const x of tb.closed) closedRows.push({ bot: 't', strategy: x.strategy, tf: x.tf || 'M5', instrument: x.symbol || 'XAU_USD',
     side: x.side, open_time: x.open_time, close_time: x.close_time, entry: x.entry, exit: x.exit, stop: 0, tp: '', pl: x.pl,
     reason: x.reason, updates: [] });
   closedRows.forEach(splitTf);
@@ -764,17 +832,20 @@ function render(d) {
   if (s) renderStrat(s);
   $('pab-box').hidden = !pb;
   if (pb) renderPab(pb);
+  $('trend-box').hidden = !tb;
+  if (tb) renderTrend(tb);
 
   renderCharts(d);
 
   const errs = [...(a ? a.errors.map((e) => 'Trade Agent ' + e) : []), ...(s ? s.errors.map((e) => 'RSI, VWAP, Gaussian ' + e) : []),
-    ...(pb ? pb.errors.map((e) => 'Price Action Bot ' + e) : [])];
+    ...(pb ? pb.errors.map((e) => 'Price Action Bot ' + e) : []), ...(tb ? tb.errors.map((e) => 'Trend Bot ' + e) : [])];
   $('err-panel').hidden = !errs.length;
   $('errors').innerHTML = errs.map((e) => `<li>${esc(e)}</li>`).join('');
 }
 
 /** @param {string} b */
-const botTag = (b) => b === 'a' ? `<span class="tag a">${BOT_A}</span>` : (b === 's' ? `<span class="tag s">${BOT_S}</span>` : `<span class="tag p">${BOT_P}</span>`);
+const botTag = (b) => b === 'a' ? `<span class="tag a">${BOT_A}</span>` : (b === 's' ? `<span class="tag s">${BOT_S}</span>`
+  : (b === 't' ? `<span class="tag t">${BOT_T}</span>` : `<span class="tag p">${BOT_P}</span>`));
 
 function renderOpen() {
   $('trades').innerHTML = openRows.length ? openRows.map((r) => `<tr><td>${botTag(r.bot)}</td><td>${esc(r.strategy)}</td><td>${esc(r.tf || '—')}</td>
@@ -847,6 +918,17 @@ function renderPab(s) {
     <p><b>Last check:</b> ${esc(x.last_check)}</p>
     <p class="when">Closed trades ${x.trades} · wins ${x.trades ? Math.round(100 * x.wins / x.trades) : 0}% · net <span class="${plCls(x.net)}">${money(x.net)}</span></p></div>`).join('');
   $('pab-events').innerHTML = s.events.length ? s.events.map((e) => `<li class="slip ${e.action === 'open' || e.action === 'close' || e.action === 'stop moved' ? 'ok' : (e.action === 'skip' || e.action.includes('failed') ? 'no' : '')}">
+    <div class="head"><b>${esc(e.strategy)}</b> <b>${esc(e.action)}</b><span class="when">${localTime(e.time)}</span></div><p class="why">${esc(e.detail)}</p></li>`).join('')
+    : '<li class="empty">Nothing yet since the bot started.</li>';
+}
+
+/** @param {StratStatus} s */
+function renderTrend(s) {
+  $('trend-note').textContent = `Last candle checked: ${s.last_candle ? localTime(s.last_candle) : '—'}. Gold M5; the 3 strategies share one account and the bot sends only the net order.`;
+  $('trend-strats').innerHTML = s.strategies.map((x) => `<div class="strat" style="border-left-color:${C_T}"><h3>${esc(x.code)} · ${esc(x.name)}</h3>
+    <p><b>Last check:</b> ${esc(x.last_check)}</p>
+    <p class="when">Closed trades ${x.trades} · wins ${x.trades ? Math.round(100 * x.wins / x.trades) : 0}% · net <span class="${plCls(x.net)}">${money(x.net)}</span></p></div>`).join('');
+  $('trend-events').innerHTML = s.events.length ? s.events.map((e) => `<li class="slip ${e.action.startsWith('BUY') || e.action.startsWith('SELL') || e.action === 'order' ? 'ok' : (e.action === 'ERROR' ? 'no' : '')}">
     <div class="head"><b>${esc(e.strategy)}</b> <b>${esc(e.action)}</b><span class="when">${localTime(e.time)}</span></div><p class="why">${esc(e.detail)}</p></li>`).join('')
     : '<li class="empty">Nothing yet since the bot started.</li>';
 }
@@ -1043,8 +1125,8 @@ function priceChart(ch, marks) {
   hit.addEventListener('mouseleave', () => { cross.setAttribute('opacity', '0'); hideTip(); });
 }
 
-/** @type {{a: AgentStatus|null, s: StratStatus|null, p: StratStatus|null}|null} */ let lastData = null;
-/** @param {{a: AgentStatus|null, s: StratStatus|null, p: StratStatus|null}} d */
+/** @type {{a: AgentStatus|null, s: StratStatus|null, p: StratStatus|null, t: StratStatus|null}|null} */ let lastData = null;
+/** @param {{a: AgentStatus|null, s: StratStatus|null, p: StratStatus|null, t: StratStatus|null}} d */
 function renderCharts(d) {
   lastData = d;
   const a = d.a, s = d.s;
@@ -1052,10 +1134,12 @@ function renderCharts(d) {
   if (a && a.equity) eq.push({ name: BOT_A, color: C_A, pts: a.equity.map((p) => ({ x: new Date(p.t).getTime(), y: p.cum })) });
   if (s && s.equity) eq.push({ name: BOT_S, color: C_S, pts: s.equity.map((p) => ({ x: new Date(p.t).getTime(), y: p.cum })) });
   if (d.p && d.p.equity) eq.push({ name: BOT_P, color: '#00b894', pts: d.p.equity.map((p) => ({ x: new Date(p.t).getTime(), y: p.cum })) });
+  if (d.t && d.t.equity) eq.push({ name: BOT_T, color: C_T, pts: d.t.equity.map((p) => ({ x: new Date(p.t).getTime(), y: p.cum })) });
   lineChart('ch-equity', eq);
   dailyBars('ch-daily-a', a && a.daily ? a.daily : [], BOT_A);
   dailyBars('ch-daily-s', s && s.daily ? s.daily : [], BOT_S);
   dailyBars('ch-daily-p', d.p && d.p.daily ? d.p.daily : [], BOT_P);
+  dailyBars('ch-daily-t', d.t && d.t.daily ? d.t.daily : [], BOT_T);
   groupBars('ch-setup-a', a && a.by_setup ? a.by_setup : []);
   groupBars('ch-setup-s', s ? s.strategies.map((x) => ({ name: `${x.code} ${x.name}`, trades: x.trades, wins: x.wins, net: x.net })) : []);
   /** @type {Object<string, GroupJSON>} */ const pg = {};

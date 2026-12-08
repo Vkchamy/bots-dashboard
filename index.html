@@ -205,6 +205,13 @@
          padding: 6px 9px; border-radius: 6px; white-space: nowrap; transform: translate(-50%, calc(-100% - 10px)); z-index: 5; }
   .tip[hidden] { display: none; }
   .tag.a { background: #257de0; }
+  .histbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 4px 0 14px; }
+  .histbar .note { color: var(--muted); font-size: .9rem; }
+  .pager { display: flex; gap: 10px; align-items: center; justify-content: flex-end; margin-top: 10px; }
+  .pager span { color: var(--muted); font-size: .9rem; }
+  .hcharts { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 22px; }
+  @media (max-width: 900px) { .hcharts { grid-template-columns: 1fr; } }
+  .hcharts h3 { font-size: 1rem; margin: 0 0 6px; }
   .tag.s { background: #f47230; }
 </style>
 </head>
@@ -303,6 +310,10 @@
 
     <section class="panel">
       <h2>Closed trades</h2>
+      <div class="histbar">
+        <button type="button" class="btn" id="h-toggle">Show all trades (full history)</button>
+        <span class="note" id="h-note">Showing the latest trades each bot sends (about 60 per bot).</span>
+      </div>
       <div class="fsel" role="group" aria-label="Filter closed trades">
         <label>Bot<select id="f-bot"><option value="">All bots</option><option value="a">Trade Agent</option><option value="s">RSI, VWAP, Gaussian Filter</option><option value="p">Price Action Bot</option><option value="t">Trend Bot</option></select></label>
         <label>Timeframe<select id="f-tf"><option value="">All</option></select></label>
@@ -318,7 +329,13 @@
           <th class="num">Entry</th><th class="num">Exit</th><th>Why closed</th><th class="num">P/L ($)</th></tr></thead>
         <tbody id="closed"></tbody>
       </table></div>
+      <div class="pager"><button type="button" class="btn ghost" id="pg-prev">‹ Newer</button><span id="pg-info"></span>
+        <button type="button" class="btn ghost" id="pg-next">Older ›</button></div>
       <p class="sumline" id="closed-sum"></p>
+      <div class="hcharts">
+        <div><h3>P/L per bot</h3><p class="hint">Trades in the list above (filters apply).</p><div class="chart" id="ch-h-bot"></div></div>
+        <div><h3>P/L per strategy</h3><p class="hint">Bot · strategy, trades in the list above (filters apply).</p><div class="chart" id="ch-h-strat"></div></div>
+      </div>
     </section>
 
 
@@ -518,6 +535,8 @@
  *   entry: number, exit: number, stop: number, tp: string, pl: number, reason: string, updates: UpdateJSON[]}} Row
  * @typedef {{files: Object<string, {content: string, truncated: boolean, raw_url: string}>}} GistJSON
  * @typedef {{title: string, lead: string, html: string}} HowJSON
+ * Full history file (<bot>_history.json): rows follow fields = strategy, tf, symbol, side, open_time, close_time, entry, exit, pl, reason.
+ * @typedef {{bot: string, updated: string, fields: string[], rows: Array<Array<string|number>>}} HistJSON
  */
 const REFRESH_MS = 90000;          // 40 calls an hour: under GitHub's 60/hour limit for pages without a login
 const STALE_MIN = 15;              // both bots send at least every 10 minutes
@@ -671,6 +690,7 @@ async function load(id) {
   const ts = await fileText(g, 'strat_status.json');
   const tp = await fileText(g, 'pab_status.json');
   const tt = await fileText(g, 'trend_status.json');
+  lastGist = g;
   /** @type {AgentStatus|null} */ let a = null;
   /** @type {StratStatus|null} */ let s = null;
   try { const x = JSON.parse(ta || '{}'); a = x && x.updated && x.today ? x : null; } catch (e) { a = null; }
@@ -744,6 +764,46 @@ function passFilters(r) {
     if (!(t >= from)) return false;
   }
   return true;
+}
+
+/** @type {GistJSON|null} */ let lastGist = null;
+let showAll = false, page = 0;
+const PAGE = 50;
+const HIST_FILES = { a: 'agents_history.json', s: 'strat_history.json', p: 'pab_history.json', t: 'trend_history.json' };
+/** All closed trades of every bot from the history files. @returns {Promise<{rows: Row[], bots: number}>} */
+async function loadHistory() {
+  /** @type {Row[]} */ const rows = []; let bots = 0;
+  if (!lastGist) return { rows, bots };
+  for (const [k, name] of Object.entries(HIST_FILES)) {
+    let txt = '';
+    try { txt = await fileText(lastGist, name); } catch (e) { txt = ''; }
+    if (!txt) continue;
+    /** @type {HistJSON|null} */ let h = null;
+    try { h = JSON.parse(txt); } catch (e) { h = null; }
+    if (!h || !Array.isArray(h.rows)) continue;
+    bots += 1;
+    for (const x of h.rows) rows.push({ bot: k, strategy: String(x[0]), tf: String(x[1]), instrument: String(x[2]), side: String(x[3]),
+      open_time: String(x[4]), close_time: String(x[5]), entry: Number(x[6]), exit: Number(x[7]), stop: 0, tp: '', pl: Number(x[8]),
+      reason: String(x[9]), updates: [] });
+  }
+  rows.sort((p, q) => q.close_time.localeCompare(p.close_time));
+  return { rows, bots };
+}
+/** @type {Row[]} */ let latestRows = [];
+async function applyMode() {
+  if (showAll) {
+    const h = await loadHistory();
+    closedRows = h.rows.length ? h.rows : latestRows.slice();
+    $('h-note').textContent = h.bots ? `Full history: ${h.rows.length} closed trades from ${h.bots} bot${h.bots > 1 ? 's' : ''}.`
+      + (h.bots < 4 ? ' Bots not updated yet send only their latest trades.' : '')
+      : 'No history files yet. Update the bots on the VM; until then the latest trades are shown.';
+    $('h-toggle').textContent = 'Show latest trades only';
+  } else {
+    closedRows = latestRows.slice();
+    $('h-note').textContent = 'Showing the latest trades each bot sends (about 60 per bot).';
+    $('h-toggle').textContent = 'Show all trades (full history)';
+  }
+  fillFilters(); renderClosed();
 }
 
 /** @param {{a: AgentStatus|null, s: StratStatus|null, p: StratStatus|null, t: StratStatus|null}} d */
@@ -821,8 +881,9 @@ function render(d) {
     reason: x.reason, updates: [] });
   closedRows.forEach(splitTf);
   closedRows.sort((p, q) => q.close_time.localeCompare(p.close_time));
-  fillFilters();
-  renderOpen(); renderClosed();
+  latestRows = closedRows.slice();
+  renderOpen();
+  applyMode();
 
   // ---- Trade Agent inside ----
   $('agents-box').hidden = !a;
@@ -861,7 +922,14 @@ function renderOpen() {
 
 function renderClosed() {
   const rows = closedRows.filter(passFilters);
-  $('closed').innerHTML = rows.length ? rows.slice(0, 100).map((r) => `<tr><td>${botTag(r.bot)}</td><td>${esc(r.strategy)}</td><td>${esc(r.tf || '—')}</td>
+  const pages = Math.max(1, Math.ceil(rows.length / PAGE));
+  if (page >= pages) page = pages - 1;
+  if (page < 0) page = 0;
+  $('pg-info').textContent = rows.length ? `${page * PAGE + 1}–${Math.min(rows.length, (page + 1) * PAGE)} of ${rows.length} · page ${page + 1} of ${pages}` : '';
+  /** @type {HTMLButtonElement} */ ($('pg-prev')).disabled = page === 0;
+  /** @type {HTMLButtonElement} */ ($('pg-next')).disabled = page >= pages - 1;
+  renderHistCharts(rows);
+  $('closed').innerHTML = rows.length ? rows.slice(page * PAGE, (page + 1) * PAGE).map((r) => `<tr><td>${botTag(r.bot)}</td><td>${esc(r.strategy)}</td><td>${esc(r.tf || '—')}</td>
     <td>${mkt(r.instrument)}</td><td>${side(r.side)}</td><td class="when">${localTime(r.open_time)}</td><td class="when">${localTime(r.close_time)}</td>
     <td class="when">${dur(new Date(r.close_time).getTime() - new Date(r.open_time).getTime())}</td>
     <td class="num">${px(r.entry, r.instrument)}</td><td class="num">${px(r.exit, r.instrument)}</td><td>${esc(r.reason || '—')}</td>
@@ -869,7 +937,7 @@ function renderClosed() {
     : '<tr><td colspan="12" class="empty">No closed trades match these filters.</td></tr>';
   const n = rows.length, w = rows.filter((r) => r.pl > 0).length, net = rows.reduce((t, r) => t + r.pl, 0);
   const gp = rows.filter((r) => r.pl > 0).reduce((t, r) => t + r.pl, 0), gl = -rows.filter((r) => r.pl < 0).reduce((t, r) => t + r.pl, 0);
-  $('closed-sum').innerHTML = n ? `Shown: <b>${n}</b> trades (each bot sends its latest 40–60) · wins <b>${(100 * w / n).toFixed(0)}%</b> · profit factor <b>${gl > 0 ? (gp / gl).toFixed(2) : '—'}</b> · net <b class="${plCls(net)}">${money(net)}</b>` : '';
+  $('closed-sum').innerHTML = n ? `${showAll ? 'All' : 'Latest'}: <b>${n}</b> trades${showAll ? '' : ' (each bot sends its latest 40–60)'} · wins <b>${(100 * w / n).toFixed(0)}%</b> · profit factor <b>${gl > 0 ? (gp / gl).toFixed(2) : '—'}</b> · net <b class="${plCls(net)}">${money(net)}</b>` : '';
 }
 
 /** @param {AgentStatus} s */
@@ -931,6 +999,24 @@ function renderTrend(s) {
   $('trend-events').innerHTML = s.events.length ? s.events.map((e) => `<li class="slip ${e.action.startsWith('BUY') || e.action.startsWith('SELL') || e.action === 'order' ? 'ok' : (e.action === 'ERROR' ? 'no' : '')}">
     <div class="head"><b>${esc(e.strategy)}</b> <b>${esc(e.action)}</b><span class="when">${localTime(e.time)}</span></div><p class="why">${esc(e.detail)}</p></li>`).join('')
     : '<li class="empty">Nothing yet since the bot started.</li>';
+}
+
+const BOT_SHORT = { a: 'Agent', s: 'RVG', p: 'PAB', t: 'Trend' };
+/** P/L per bot and per bot · strategy for the rows in the list. @param {Row[]} rows */
+function renderHistCharts(rows) {
+  /** @type {Object<string, GroupJSON>} */ const byBot = {};
+  /** @type {Object<string, GroupJSON>} */ const byStrat = {};
+  const names = { a: BOT_A, s: BOT_S, p: BOT_P, t: BOT_T };
+  for (const r of rows) {
+    const kb = names[/** @type {'a'|'s'|'p'|'t'} */ (r.bot)] || r.bot;
+    const ks = `${BOT_SHORT[/** @type {'a'|'s'|'p'|'t'} */ (r.bot)] || r.bot} · ${r.strategy}`;
+    for (const [m, k] of /** @type {[Object<string, GroupJSON>, string][]} */ ([[byBot, kb], [byStrat, ks]])) {
+      const g = m[k] || (m[k] = { name: k, trades: 0, wins: 0, net: 0 });
+      g.trades += 1; g.wins += r.pl > 0 ? 1 : 0; g.net = Math.round((g.net + r.pl) * 100) / 100;
+    }
+  }
+  groupBars('ch-h-bot', Object.values(byBot));
+  groupBars('ch-h-strat', Object.values(byStrat).sort((x, y) => y.trades - x.trades).slice(0, 25));
 }
 
 // ───────── KPI charts (plain SVG) ─────────
@@ -1200,7 +1286,10 @@ document.addEventListener('click', (ev) => {
 $('dlg-close').addEventListener('click', () => /** @type {HTMLDialogElement} */ ($('dlg')).close());
 $('dlg').addEventListener('click', (ev) => { if (ev.target === $('dlg')) /** @type {HTMLDialogElement} */ ($('dlg')).close(); });
 
-['f-bot', 'f-tf', 'f-mkt', 'f-strat', 'f-side', 'f-res', 'f-per'].forEach((id) => $(id).addEventListener('change', renderClosed));
+['f-bot', 'f-tf', 'f-mkt', 'f-strat', 'f-side', 'f-res', 'f-per'].forEach((id) => $(id).addEventListener('change', () => { page = 0; renderClosed(); }));
+$('h-toggle').addEventListener('click', () => { showAll = !showAll; page = 0; applyMode(); });
+$('pg-prev').addEventListener('click', () => { page -= 1; renderClosed(); });
+$('pg-next').addEventListener('click', () => { page += 1; renderClosed(); });
 $('f-clear').addEventListener('click', () => {
   ['f-bot', 'f-tf', 'f-mkt', 'f-strat', 'f-side', 'f-res', 'f-per'].forEach((id) => { /** @type {HTMLSelectElement} */ ($(id)).value = ''; });
   renderClosed();

@@ -205,6 +205,26 @@
          padding: 6px 9px; border-radius: 6px; white-space: nowrap; transform: translate(-50%, calc(-100% - 10px)); z-index: 5; }
   .tip[hidden] { display: none; }
   .tag.a { background: #257de0; }
+  .fsel input[type=date] { font: inherit; font-size: .9rem; color: var(--ink); background: #fff; border: 1.5px solid var(--rule); border-radius: 6px; padding: 3px 6px; }
+  details.fold { margin-top: 18px; border-top: 2px solid var(--ink); padding-top: 14px; }
+  details.fold > summary { list-style: none; cursor: pointer; display: inline-flex; align-items: center; gap: 10px; font-weight: 700;
+    font-size: 1.05rem; padding: 10px 16px; border: 1.5px solid var(--ink); border-radius: 8px; background: #fff; }
+  details.fold > summary::-webkit-details-marker { display: none; }
+  details.fold > summary::before { content: '▸'; transition: transform .15s; }
+  details.fold[open] > summary::before { transform: rotate(90deg); }
+  details.fold > summary .sm { font-weight: 400; color: var(--muted); font-size: .9rem; }
+  details.fold > .foldbody { margin-top: 16px; }
+  ul.plain { margin: 4px 0 12px; padding-left: 18px; }
+  tr.click { cursor: pointer; }
+  tr.click:hover td { background: rgba(37,125,224,.06); }
+  tr.click td.car { width: 22px; color: var(--muted); }
+  tr.click.on td.car { color: var(--ink); }
+  tr.more > td { background: #fbfcfe; padding: 14px 16px 18px; }
+  .kv { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px 18px; margin: 0 0 14px; }
+  .kv div .k { font-size: .78rem; color: var(--muted); } .kv div .v { font-weight: 700; }
+  table.rank td.rk { font-weight: 800; width: 34px; }
+  .badge { display: inline-block; font-size: .72rem; padding: 1px 6px; border-radius: 10px; background: #f2a600; color: #1b1b1b; margin-left: 6px; }
+  .medal1 td.rk { color: #b8860b; } .medal2 td.rk { color: #708090; } .medal3 td.rk { color: #a0522d; }
   .histbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 4px 0 14px; }
   .histbar .note { color: var(--muted); font-size: .9rem; }
   .pager { display: flex; gap: 10px; align-items: center; justify-content: flex-end; margin-top: 10px; }
@@ -300,14 +320,48 @@
 
     <section class="panel">
       <h2>Open trades</h2>
-      <p class="hint">All bots. "Running for" counts from the order fill. Open "Updates" to see every stop move and check on that trade.</p>
+      <p class="hint">All bots. Click a trade to see its stop, target and every update.</p>
+      <div class="fsel" role="group" aria-label="Filter open trades">
+        <label>Bot<select id="o-bot"><option value="">All bots</option><option value="a">Trade Agent</option><option value="s">RSI, VWAP, Gaussian Filter</option><option value="p">Price Action Bot</option><option value="t">Trend Bot</option></select></label>
+        <label>Timeframe<select id="o-tf"><option value="">All</option></select></label>
+        <label>Market<select id="o-mkt"><option value="">All</option></select></label>
+        <label>Strategy<select id="o-strat"><option value="">All</option></select></label>
+        <label>Side<select id="o-side"><option value="">Both</option><option value="buy">Buy</option><option value="sell">Sell</option></select></label>
+        <label>P/L now<select id="o-res"><option value="">All</option><option value="win">In profit</option><option value="loss">In loss</option></select></label>
+        <label>Opened<select id="o-per"><option value="">Any time</option><option value="today">Today</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option></select></label>
+        <label>From date<input type="date" id="o-from"></label>
+        <label>To date<input type="date" id="o-to"></label>
+        <button type="button" id="o-clear">Clear filters</button>
+      </div>
       <div class="scroll"><table>
-        <thead><tr><th>Bot</th><th>Strategy</th><th>TF</th><th>Market</th><th>Side</th><th>Opened</th><th>Running for</th>
-          <th class="num">Entry</th><th class="num">Stop now</th><th>Take profit</th><th class="num">P/L ($)</th><th>Updates</th></tr></thead>
+        <thead><tr><th></th><th>Bot</th><th>Strategy</th><th>TF</th><th>Market</th><th>Side</th><th>Running for</th>
+          <th class="num">Entry</th><th class="num">P/L ($)</th></tr></thead>
         <tbody id="trades"></tbody>
       </table></div>
+      <p class="sumline" id="open-sum"></p>
     </section>
 
+    <section class="panel" id="rank-panel">
+      <h2>Performance rank</h2>
+      <p class="hint">Every closed trade of all 4 bots, ranked best first. Click a row to see its performance. Results include spread as the broker charged it.</p>
+      <div class="fsel" role="group" aria-label="Rank options">
+        <label>Rank<select id="rk-by"><option value="strat">By strategy</option><option value="bot">By bot</option></select></label>
+        <label>Sort by<select id="rk-sort"><option value="net">Net P/L</option><option value="pf">Profit factor</option><option value="win">Win rate</option>
+          <option value="exp">Avg P/L per trade</option><option value="trades">Trades</option><option value="dd">Smallest drawdown</option></select></label>
+        <label>Min trades<select id="rk-min"><option value="0">Any</option><option value="10">10+</option><option value="30" selected>30+</option><option value="100">100+</option></select></label>
+        <label>From<input type="date" id="rk-from"></label>
+        <label>To<input type="date" id="rk-to"></label>
+        <button type="button" id="rk-clear">All dates</button>
+      </div>
+      <div class="scroll"><table class="rank">
+        <thead><tr><th>#</th><th>Bot</th><th id="rk-h-strat">Strategy</th><th id="rk-h-tf">TF</th><th class="num">Trades</th><th class="num">Win %</th>
+          <th class="num">Profit factor</th><th class="num">Net P/L</th><th class="num">Avg / trade</th><th class="num">Max drawdown</th><th>Last trade</th><th></th></tr></thead>
+        <tbody id="rank"></tbody>
+      </table></div>
+      <p class="hint" id="rk-note"></p>
+    </section>
+
+    <details class="fold" id="fold-closed"><summary>Closed trades <span class="sm">all trades, date filter, P/L per bot and strategy</span></summary><div class="foldbody">
     <section class="panel">
       <h2>Closed trades</h2>
       <div class="histbar">
@@ -322,6 +376,8 @@
         <label>Side<select id="f-side"><option value="">Both</option><option value="buy">Buy</option><option value="sell">Sell</option></select></label>
         <label>Result<select id="f-res"><option value="">All</option><option value="win">Profit</option><option value="loss">Loss</option></select></label>
         <label>Closed<select id="f-per"><option value="">Any time</option><option value="today">Today</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option></select></label>
+        <label>From date<input type="date" id="f-from"></label>
+        <label>To date<input type="date" id="f-to"></label>
         <button type="button" id="f-clear">Clear filters</button>
       </div>
       <div class="scroll"><table>
@@ -337,8 +393,9 @@
         <div><h3>P/L per strategy</h3><p class="hint">Bot · strategy, trades in the list above (filters apply).</p><div class="chart" id="ch-h-strat"></div></div>
       </div>
     </section>
+    </div></details>
 
-
+    <details class="fold" id="fold-kpi"><summary>KPI charts <span class="sm">running P/L, P/L per day, per setup</span></summary><div class="foldbody">
     <h2 class="part">KPI charts</h2>
     <div class="charts">
       <section class="panel">
@@ -373,6 +430,9 @@
       </section>
     </div>
 
+    </div></details>
+
+    <details class="fold" id="fold-agents"><summary>Trade Agent, step by step</summary><div class="foldbody">
     <h2 class="part">Trade Agent, step by step</h2>
     <div id="agents-box">
       <div class="pipe" aria-label="Today's flow from Agent 1 to Agent 3">
@@ -428,6 +488,9 @@
       </section>
     </div>
 
+    </div></details>
+
+    <details class="fold" id="fold-strat"><summary>RSI, VWAP, Gaussian Filter, step by step</summary><div class="foldbody">
     <h2 class="part">RSI, VWAP, Gaussian Filter, step by step</h2>
     <div id="strat-box">
       <p class="hint" id="strat-note">The bot checks every strategy about 12 seconds after each 5-minute gold candle closes.</p>
@@ -447,6 +510,9 @@
       </section>
     </div>
 
+    </div></details>
+
+    <details class="fold" id="fold-pab"><summary>Price Action Bot, step by step</summary><div class="foldbody">
     <h2 class="part">Price Action Bot, step by step</h2>
     <div id="pab-box">
       <p class="hint" id="pab-note">The bot manages open trades every minute and looks for new breakouts after each 5-minute close.</p>
@@ -458,6 +524,9 @@
       </section>
     </div>
 
+    </div></details>
+
+    <details class="fold" id="fold-trend"><summary>Trend Bot, step by step</summary><div class="foldbody">
     <h2 class="part">Trend Bot, step by step</h2>
     <div id="trend-box">
       <p class="hint" id="trend-note">Gold M5. All 3 strategies share one OANDA account; the bot sends only the net order.</p>
@@ -468,6 +537,7 @@
         <ul class="slips" id="trend-events"></ul>
       </section>
     </div>
+    </div></details>
 
     <section class="panel" id="err-panel" hidden>
       <h2>Errors</h2>
@@ -741,6 +811,12 @@ function setOptions(id, vals, label) {
   sel.value = vals.includes(keep) ? keep : '';
 }
 const TF_ORDER = ['M1', 'M5', 'M15', 'M30', 'H1', 'H4', 'D1'];
+function fillOpenFilters() {
+  const uniq = (/** @type {string[]} */ a) => Array.from(new Set(a.filter(Boolean)));
+  setOptions('o-tf', uniq(openRows.map((r) => r.tf)).sort((x, y) => TF_ORDER.indexOf(x) - TF_ORDER.indexOf(y)), (v) => v);
+  setOptions('o-mkt', uniq(openRows.map((r) => r.instrument)).sort(), (v) => v.replace('_', '/'));
+  setOptions('o-strat', uniq(openRows.map((r) => r.strategy)).sort(), (v) => v);
+}
 function fillFilters() {
   const uniq = (/** @type {string[]} */ a) => Array.from(new Set(a.filter(Boolean)));
   setOptions('f-tf', uniq(closedRows.map((r) => r.tf)).sort((x, y) => TF_ORDER.indexOf(x) - TF_ORDER.indexOf(y)), (v) => v);
@@ -748,6 +824,31 @@ function fillFilters() {
   setOptions('f-strat', uniq(closedRows.map((r) => r.strategy)).sort(), (v) => v);
 }
 /** @param {Row} r */
+/** YYYY-MM-DD in this browser's time zone. @param {string} iso */
+function localDay(iso) {
+  const d = new Date(iso);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+/** Open-trade filters (same as closed trades, by open time). @param {Row} r */
+function passOpen(r) {
+  const v = (/** @type {string} */ id) => /** @type {HTMLInputElement} */ ($(id)).value;
+  if (v('o-bot') && r.bot !== v('o-bot')) return false;
+  if (v('o-tf') && r.tf !== v('o-tf')) return false;
+  if (v('o-mkt') && r.instrument !== v('o-mkt')) return false;
+  if (v('o-strat') && r.strategy !== v('o-strat')) return false;
+  if (v('o-side') && r.side !== v('o-side')) return false;
+  if (v('o-res') === 'win' && !(r.pl > 0)) return false;
+  if (v('o-res') === 'loss' && !(r.pl <= 0)) return false;
+  if (v('o-from') && localDay(r.open_time) < v('o-from')) return false;
+  if (v('o-to') && localDay(r.open_time) > v('o-to')) return false;
+  const per = v('o-per');
+  if (per) {
+    const t = new Date(r.open_time).getTime();
+    const from = per === 'today' ? new Date(new Date().setHours(0, 0, 0, 0)).getTime() : Date.now() - Number(per) * 86400000;
+    if (!(t >= from)) return false;
+  }
+  return true;
+}
 function passFilters(r) {
   const v = (/** @type {string} */ id) => /** @type {HTMLSelectElement} */ ($(id)).value;
   if (v('f-bot') && r.bot !== v('f-bot')) return false;
@@ -757,6 +858,9 @@ function passFilters(r) {
   if (v('f-side') && r.side !== v('f-side')) return false;
   if (v('f-res') === 'win' && !(r.pl > 0)) return false;
   if (v('f-res') === 'loss' && !(r.pl <= 0)) return false;
+  const fd = /** @type {HTMLInputElement} */ ($('f-from')).value, td = /** @type {HTMLInputElement} */ ($('f-to')).value;
+  if (fd && localDay(r.close_time) < fd) return false;
+  if (td && localDay(r.close_time) > td) return false;
   const per = v('f-per');
   if (per) {
     const t = new Date(r.close_time).getTime();
@@ -767,13 +871,13 @@ function passFilters(r) {
 }
 
 /** @type {GistJSON|null} */ let lastGist = null;
-let showAll = false, page = 0;
+let showAll = true, page = 0;
 const PAGE = 50;
 const HIST_FILES = { a: 'agents_history.json', s: 'strat_history.json', p: 'pab_history.json', t: 'trend_history.json' };
-/** All closed trades of every bot from the history files. @returns {Promise<{rows: Row[], bots: number}>} */
+/** All closed trades of every bot from the history files. @returns {Promise<{rows: Row[], bots: number, have: string[]}>} */
 async function loadHistory() {
-  /** @type {Row[]} */ const rows = []; let bots = 0;
-  if (!lastGist) return { rows, bots };
+  /** @type {Row[]} */ const rows = []; let bots = 0; /** @type {string[]} */ const have = [];
+  if (!lastGist) return { rows, bots, have };
   for (const [k, name] of Object.entries(HIST_FILES)) {
     let txt = '';
     try { txt = await fileText(lastGist, name); } catch (e) { txt = ''; }
@@ -781,22 +885,32 @@ async function loadHistory() {
     /** @type {HistJSON|null} */ let h = null;
     try { h = JSON.parse(txt); } catch (e) { h = null; }
     if (!h || !Array.isArray(h.rows)) continue;
-    bots += 1;
+    bots += 1; have.push(k);
     for (const x of h.rows) rows.push({ bot: k, strategy: String(x[0]), tf: String(x[1]), instrument: String(x[2]), side: String(x[3]),
       open_time: String(x[4]), close_time: String(x[5]), entry: Number(x[6]), exit: Number(x[7]), stop: 0, tp: '', pl: Number(x[8]),
       reason: String(x[9]), updates: [] });
   }
   rows.sort((p, q) => q.close_time.localeCompare(p.close_time));
-  return { rows, bots };
+  return { rows, bots, have };
 }
 /** @type {Row[]} */ let latestRows = [];
+/** All closed trades (history files + latest trades of bots without a history file). @type {Row[]} */ let allRows = [];
+/** @type {string[]} */ let histHave = [];
 async function applyMode() {
+  const h = await loadHistory();
+  const names = { a: BOT_A, s: BOT_S, p: BOT_P, t: BOT_T };
+  // bots without a history file yet: keep their latest trades so nothing disappears
+  const missing = Object.keys(names).filter((k) => !h.have.includes(k));
+  allRows = h.rows.concat(latestRows.filter((r) => missing.includes(r.bot)));
+  allRows.forEach(splitTf);
+  allRows.sort((p, q) => q.close_time.localeCompare(p.close_time));
+  histHave = h.have;
+  renderRank();
   if (showAll) {
-    const h = await loadHistory();
-    closedRows = h.rows.length ? h.rows : latestRows.slice();
-    $('h-note').textContent = h.bots ? `Full history: ${h.rows.length} closed trades from ${h.bots} bot${h.bots > 1 ? 's' : ''}.`
-      + (h.bots < 4 ? ' Bots not updated yet send only their latest trades.' : '')
-      : 'No history files yet. Update the bots on the VM; until then the latest trades are shown.';
+    closedRows = allRows.slice();
+    $('h-note').textContent = `Full history: ${closedRows.length} closed trades. `
+      + (h.have.length ? `Full history from: ${h.have.map((k) => names[/** @type {'a'|'s'|'p'|'t'} */ (k)]).join(', ')}.` : 'No history files yet.')
+      + (missing.length ? ` Latest trades only (no history file yet): ${missing.map((k) => names[/** @type {'a'|'s'|'p'|'t'} */ (k)]).join(', ')}.` : '');
     $('h-toggle').textContent = 'Show latest trades only';
   } else {
     closedRows = latestRows.slice();
@@ -908,16 +1022,30 @@ function render(d) {
 const botTag = (b) => b === 'a' ? `<span class="tag a">${BOT_A}</span>` : (b === 's' ? `<span class="tag s">${BOT_S}</span>`
   : (b === 't' ? `<span class="tag t">${BOT_T}</span>` : `<span class="tag p">${BOT_P}</span>`));
 
+/** @type {Set<string>} */ const openSet = new Set();
 function renderOpen() {
-  $('trades').innerHTML = openRows.length ? openRows.map((r) => `<tr><td>${botTag(r.bot)}</td><td>${esc(r.strategy)}</td><td>${esc(r.tf || '—')}</td>
-    <td>${mkt(r.instrument)}</td><td>${side(r.side)}</td><td class="when">${localTime(r.open_time)}<br>${nyTime(r.open_time)}</td>
+  fillOpenFilters();
+  const rows = openRows.filter(passOpen);
+  const tot = rows.reduce((t, r) => t + r.pl, 0), up = rows.filter((r) => r.pl > 0).length;
+  $('open-sum').innerHTML = openRows.length ? `Shown: <b>${rows.length}</b> of ${openRows.length} open trades · in profit <b>${up}</b> · in loss <b>${rows.length - up}</b> · open P/L <b class="${plCls(tot)}">${money(tot)}</b>` : '';
+  $('trades').innerHTML = rows.length ? rows.map((r) => {
+    const k = `${r.bot}|${r.strategy}|${r.tf}|${r.instrument}|${r.open_time}`, on = openSet.has(k);
+    const head = `<tr class="click${on ? ' on' : ''}" data-k="${esc(k)}" title="Click to ${on ? 'close' : 'open'} details"><td class="car">${on ? '▾' : '▸'}</td>
+    <td>${botTag(r.bot)}</td><td>${esc(r.strategy)}</td><td>${esc(r.tf || '—')}</td>
+    <td>${mkt(r.instrument)}</td><td>${side(r.side)}</td>
     <td class="when" data-open="${esc(r.open_time)}">${dur(Date.now() - new Date(r.open_time).getTime())}</td>
-    <td class="num">${px(r.entry, r.instrument)}</td><td class="num">${r.stop ? px(r.stop, r.instrument) : 'none'}</td>
-    <td class="when">${esc(r.tp)}</td><td class="num ${plCls(r.pl)}">${r.pl.toFixed(2)}</td>
-    <td>${r.updates.length ? `<details class="upd"><summary>${r.updates.length} update${r.updates.length > 1 ? 's' : ''}</summary><ol>${r.updates.map((u) =>
-      `<li><span class="when">${localTime(u.time)}</span> ${esc(u.text)}</li>`).join('')}</ol></details>` : '<span class="when">—</span>'}
-      ${r.reason ? `<div class="when">${esc(r.reason)}</div>` : ''}</td></tr>`).join('')
-    : '<tr><td colspan="12" class="empty">No open trades in any bot.</td></tr>';
+    <td class="num">${px(r.entry, r.instrument)}</td><td class="num ${plCls(r.pl)}">${r.pl.toFixed(2)}</td></tr>`;
+    if (!on) return head;
+    return head + `<tr class="more"><td></td><td colspan="8"><div class="kv">
+      <div><div class="k">Opened (your time)</div><div class="v">${localTime(r.open_time)}</div></div>
+      <div><div class="k">Opened (New York)</div><div class="v">${nyTime(r.open_time)}</div></div>
+      <div><div class="k">Stop now</div><div class="v">${r.stop ? px(r.stop, r.instrument) : 'none'}</div></div>
+      <div><div class="k">Take profit</div><div class="v">${esc(r.tp || '—')}</div></div>
+      <div><div class="k">Open P/L</div><div class="v ${plCls(r.pl)}">${money(r.pl)}</div></div></div>
+      ${r.updates.length ? `<b>Updates</b><ol>${r.updates.map((u) => `<li><span class="when">${localTime(u.time)}</span> ${esc(u.text)}</li>`).join('')}</ol>` : '<span class="when">No updates yet.</span>'}
+      ${r.reason ? `<p class="when">${esc(r.reason)}</p>` : ''}</td></tr>`;
+  }).join('')
+    : `<tr><td colspan="9" class="empty">${openRows.length ? 'No open trades match these filters.' : 'No open trades in any bot.'}</td></tr>`;
 }
 
 function renderClosed() {
@@ -999,6 +1127,96 @@ function renderTrend(s) {
   $('trend-events').innerHTML = s.events.length ? s.events.map((e) => `<li class="slip ${e.action.startsWith('BUY') || e.action.startsWith('SELL') || e.action === 'order' ? 'ok' : (e.action === 'ERROR' ? 'no' : '')}">
     <div class="head"><b>${esc(e.strategy)}</b> <b>${esc(e.action)}</b><span class="when">${localTime(e.time)}</span></div><p class="why">${esc(e.detail)}</p></li>`).join('')
     : '<li class="empty">Nothing yet since the bot started.</li>';
+}
+
+// ───────── Performance rank ─────────
+/** @typedef {{key: string, bot: string, strategy: string, tf: string, rows: Row[], trades: number, wins: number, gp: number, gl: number,
+ *   net: number, pf: number, win: number, exp: number, dd: number, last: string}} RankJSON */
+let rkOpen = '';
+/** @param {Row[]} rows rows of one group, any order @returns {number} biggest fall of running P/L, as a positive $ number */
+function maxDd(rows) {
+  let cum = 0, peak = 0, dd = 0;
+  for (const r of rows.slice().sort((p, q) => p.close_time.localeCompare(q.close_time))) {
+    cum += r.pl; peak = Math.max(peak, cum); dd = Math.max(dd, peak - cum);
+  }
+  return Math.round(dd * 100) / 100;
+}
+/** @param {string} key @param {string} bot @param {string} strategy @param {string} tf @param {Row[]} rows @returns {RankJSON} */
+function rankStats(key, bot, strategy, tf, rows) {
+  const wins = rows.filter((r) => r.pl > 0), gp = wins.reduce((t, r) => t + r.pl, 0);
+  const gl = -rows.filter((r) => r.pl <= 0).reduce((t, r) => t + r.pl, 0), net = gp - gl;
+  return { key, bot, strategy, tf, rows, trades: rows.length, wins: wins.length, gp, gl, net,
+    pf: gl > 0 ? gp / gl : (gp > 0 ? 99 : 0), win: rows.length ? wins.length / rows.length : 0,
+    exp: rows.length ? net / rows.length : 0, dd: maxDd(rows), last: rows.reduce((m, r) => (r.close_time > m ? r.close_time : m), '') };
+}
+function renderRank() {
+  const v = (/** @type {string} */ id) => /** @type {HTMLInputElement} */ ($(id)).value;
+  const by = v('rk-by'), sort = v('rk-sort'), min = Number(v('rk-min')), fd = v('rk-from'), td = v('rk-to');
+  const rows = allRows.filter((r) => (!fd || localDay(r.close_time) >= fd) && (!td || localDay(r.close_time) <= td));
+  /** @type {Object<string, Row[]>} */ const g = {};
+  for (const r of rows) {
+    const k = by === 'bot' ? r.bot : `${r.bot}|${r.strategy}|${r.tf || ''}`;
+    (g[k] || (g[k] = [])).push(r);
+  }
+  let list = Object.entries(g).map(([k, rs]) => rankStats(k, rs[0].bot, by === 'bot' ? '' : rs[0].strategy, by === 'bot' ? '' : (rs[0].tf || ''), rs));
+  const hidden = list.filter((x) => x.trades < min).length;
+  list = list.filter((x) => x.trades >= min);
+  /** @type {Object<string, (x: RankJSON) => number>} */
+  const val = { net: (x) => x.net, pf: (x) => x.pf, win: (x) => x.win, exp: (x) => x.exp, trades: (x) => x.trades, dd: (x) => -x.dd };
+  list.sort((p, q) => (val[sort] || val.net)(q) - (val[sort] || val.net)(p));
+  $('rk-h-strat').hidden = by === 'bot'; $('rk-h-tf').hidden = by === 'bot';
+  const cols = by === 'bot' ? 10 : 12;
+  $('rank').innerHTML = list.length ? list.map((x, i) => {
+    const on = rkOpen === x.key;
+    const head = `<tr class="click${on ? ' on' : ''} medal${i + 1}" data-k="${esc(x.key)}" title="Click to see performance"><td class="rk">${i + 1}</td><td>${botTag(x.bot)}</td>
+      ${by === 'bot' ? '' : `<td><b>${esc(x.strategy)}</b>${x.trades < 30 ? '<span class="badge">few trades</span>' : ''}</td><td>${esc(x.tf || '—')}</td>`}
+      <td class="num">${x.trades}</td><td class="num">${(100 * x.win).toFixed(0)}%</td>
+      <td class="num">${x.gl > 0 ? x.pf.toFixed(2) : (x.gp > 0 ? '∞' : '—')}</td><td class="num ${plCls(x.net)}"><b>${money(x.net)}</b></td>
+      <td class="num ${plCls(x.exp)}">${money(x.exp)}</td><td class="num">${money(-x.dd)}</td><td class="when">${x.last ? localTime(x.last) : '—'}</td>
+      <td class="car">${on ? '▾' : '▸'}</td></tr>`;
+    return on ? head + `<tr class="more"><td colspan="${cols}">${rankDetail(x)}</td></tr>` : head;
+  }).join('') : `<tr><td colspan="${cols}" class="empty">No closed trades in this range${min ? ` with ${min}+ trades` : ''}.</td></tr>`;
+  $('rk-note').textContent = `${rows.length} closed trades${fd || td ? ' in the chosen dates' : ''}.`
+    + (hidden ? ` ${hidden} ${by === 'bot' ? 'bot' : 'strategy'}${hidden > 1 ? ' rows' : ' row'} hidden (fewer than ${min} trades).` : '')
+    + ' A row with fewer than 30 trades is not enough to trust.';
+  const open = list.find((x) => x.key === rkOpen);
+  if (open) {
+    const pts = open.rows.slice().sort((p, q) => p.close_time.localeCompare(q.close_time));
+    let cum = 0;
+    lineChart('rk-eq', [{ name: 'Running P/L', color: '#257de0', pts: pts.map((r) => ({ x: new Date(r.close_time).getTime(), y: (cum += r.pl) })) }]);
+  }
+}
+/** Detail panel for one ranked row. @param {RankJSON} x */
+function rankDetail(x) {
+  const part = (/** @type {Row[]} */ rs) => { const s = rankStats('', '', '', '', rs); return `${s.trades} trades · ${(100 * s.win).toFixed(0)}% wins · ${money(s.net)}`; };
+  const longs = x.rows.filter((r) => r.side === 'buy'), shorts = x.rows.filter((r) => r.side !== 'buy');
+  const best = x.rows.reduce((m, r) => (r.pl > m ? r.pl : m), -Infinity), worst = x.rows.reduce((m, r) => (r.pl < m ? r.pl : m), Infinity);
+  const avgW = x.wins ? x.gp / x.wins : 0, avgL = x.trades - x.wins ? x.gl / (x.trades - x.wins) : 0;
+  const held = x.rows.reduce((t, r) => t + (new Date(r.close_time).getTime() - new Date(r.open_time).getTime()), 0) / Math.max(1, x.trades);
+  /** @type {Object<string, Row[]>} */ const byMkt = {};
+  /** @type {Object<string, Row[]>} */ const byStrat = {};
+  for (const r of x.rows) { (byMkt[r.instrument] || (byMkt[r.instrument] = [])).push(r); (byStrat[`${r.strategy} ${r.tf || ''}`] || (byStrat[`${r.strategy} ${r.tf || ''}`] = [])).push(r); }
+  const last = x.rows.slice().sort((p, q) => q.close_time.localeCompare(p.close_time)).slice(0, 10);
+  return `<div class="kv">
+    <div><div class="k">Net P/L</div><div class="v ${plCls(x.net)}">${money(x.net)}</div></div>
+    <div><div class="k">Trades / wins</div><div class="v">${x.trades} / ${x.wins} (${(100 * x.win).toFixed(1)}%)</div></div>
+    <div><div class="k">Profit factor</div><div class="v">${x.gl > 0 ? x.pf.toFixed(2) : '—'}</div></div>
+    <div><div class="k">Avg win : avg loss</div><div class="v">${money(avgW)} : ${money(-avgL)}${avgL > 0 ? ` (${(avgW / avgL).toFixed(2)})` : ''}</div></div>
+    <div><div class="k">Best / worst trade</div><div class="v">${money(best)} / ${money(worst)}</div></div>
+    <div><div class="k">Max drawdown</div><div class="v">${money(-x.dd)}</div></div>
+    <div><div class="k">Avg time held</div><div class="v">${dur(held)}</div></div>
+    <div><div class="k">Buys</div><div class="v">${part(longs)}</div></div>
+    <div><div class="k">Sells</div><div class="v">${part(shorts)}</div></div>
+  </div>
+  <b>Running P/L</b><div class="chart" id="rk-eq"></div>
+  <div class="hcharts" style="margin-top:10px">
+    <div><b>By market</b><ul class="plain">${Object.entries(byMkt).map(([m, rs]) => `<li>${mkt(m)}: ${part(rs)}</li>`).join('')}</ul></div>
+    ${x.strategy ? '' : `<div><b>By strategy</b><ul class="plain">${Object.entries(byStrat).sort((p, q) => q[1].length - p[1].length).slice(0, 12).map(([m, rs]) => `<li>${esc(m)}: ${part(rs)}</li>`).join('')}</ul></div>`}
+  </div>
+  <b>Last 10 trades</b>
+  <div class="scroll"><table><thead><tr><th>Closed</th><th>Market</th><th>Side</th><th class="num">Entry</th><th class="num">Exit</th><th>Why closed</th><th class="num">P/L ($)</th></tr></thead><tbody>
+  ${last.map((r) => `<tr><td class="when">${localTime(r.close_time)}</td><td>${mkt(r.instrument)}</td><td>${side(r.side)}</td><td class="num">${px(r.entry, r.instrument)}</td>
+    <td class="num">${px(r.exit, r.instrument)}</td><td>${esc(r.reason || '—')}</td><td class="num ${plCls(r.pl)}">${r.pl.toFixed(2)}</td></tr>`).join('')}</tbody></table></div>`;
 }
 
 const BOT_SHORT = { a: 'Agent', s: 'RVG', p: 'PAB', t: 'Trend' };
@@ -1286,12 +1504,36 @@ document.addEventListener('click', (ev) => {
 $('dlg-close').addEventListener('click', () => /** @type {HTMLDialogElement} */ ($('dlg')).close());
 $('dlg').addEventListener('click', (ev) => { if (ev.target === $('dlg')) /** @type {HTMLDialogElement} */ ($('dlg')).close(); });
 
-['f-bot', 'f-tf', 'f-mkt', 'f-strat', 'f-side', 'f-res', 'f-per'].forEach((id) => $(id).addEventListener('change', () => { page = 0; renderClosed(); }));
+['f-bot', 'f-tf', 'f-mkt', 'f-strat', 'f-side', 'f-res', 'f-per', 'f-from', 'f-to'].forEach((id) => $(id).addEventListener('change', () => { page = 0; renderClosed(); }));
+['rk-by', 'rk-sort', 'rk-min', 'rk-from', 'rk-to'].forEach((id) => $(id).addEventListener('change', () => { rkOpen = ''; renderRank(); }));
+$('rk-clear').addEventListener('click', () => { /** @type {HTMLInputElement} */ ($('rk-from')).value = ''; /** @type {HTMLInputElement} */ ($('rk-to')).value = ''; renderRank(); });
+$('rank').addEventListener('click', (ev) => {
+  const tr = /** @type {HTMLElement} */ (ev.target).closest('tr.click');
+  if (!tr) return;
+  const k = tr.getAttribute('data-k') || '';
+  rkOpen = rkOpen === k ? '' : k; renderRank();
+});
+['o-bot', 'o-tf', 'o-mkt', 'o-strat', 'o-side', 'o-res', 'o-per', 'o-from', 'o-to'].forEach((id) => $(id).addEventListener('change', renderOpen));
+$('o-clear').addEventListener('click', () => {
+  ['o-bot', 'o-tf', 'o-mkt', 'o-strat', 'o-side', 'o-res', 'o-per', 'o-from', 'o-to'].forEach((id) => { /** @type {HTMLInputElement} */ ($(id)).value = ''; });
+  renderOpen();
+});
+$('trades').addEventListener('click', (ev) => {
+  const tr = /** @type {HTMLElement} */ (ev.target).closest('tr.click');
+  if (!tr) return;
+  const k = tr.getAttribute('data-k') || '';
+  if (openSet.has(k)) openSet.delete(k); else openSet.add(k);
+  renderOpen();
+});
+for (const id of ['fold-closed', 'fold-kpi']) $(id).addEventListener('toggle', () => {
+  if (!/** @type {HTMLDetailsElement} */ ($(id)).open || !lastData) return;
+  if (id === 'fold-kpi') renderCharts(lastData); else renderClosed();
+});
 $('h-toggle').addEventListener('click', () => { showAll = !showAll; page = 0; applyMode(); });
 $('pg-prev').addEventListener('click', () => { page -= 1; renderClosed(); });
 $('pg-next').addEventListener('click', () => { page += 1; renderClosed(); });
 $('f-clear').addEventListener('click', () => {
-  ['f-bot', 'f-tf', 'f-mkt', 'f-strat', 'f-side', 'f-res', 'f-per'].forEach((id) => { /** @type {HTMLSelectElement} */ ($(id)).value = ''; });
+  ['f-bot', 'f-tf', 'f-mkt', 'f-strat', 'f-side', 'f-res', 'f-per', 'f-from', 'f-to'].forEach((id) => { /** @type {HTMLSelectElement} */ ($(id)).value = ''; });
   renderClosed();
 });
 

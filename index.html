@@ -717,7 +717,8 @@
  * One row for the shared tables.
  * @typedef {{bot: string, strategy: string, tf: string, instrument: string, side: string, open_time: string, close_time: string,
  *   entry: number, exit: number, stop: number, tp: string, pl: number, reason: string, updates: UpdateJSON[]}} Row
- * @typedef {{files: Object<string, {content: string, truncated: boolean, raw_url: string}>}} GistJSON
+ * @typedef {{content: string, truncated: boolean, raw_url: string}} GistFile
+ * @typedef {{files: Object<string, GistFile>}} GistJSON
  * @typedef {{title: string, lead: string, html: string}} HowJSON
  * Full history file (<bot>_history.json): rows follow fields = strategy, tf, symbol, side, open_time, close_time, entry, exit, pl, reason.
  * @typedef {{bot: string, updated: string, fields: string[], rows: Array<Array<string|number>>}} HistJSON
@@ -864,12 +865,58 @@ async function fileText(g, name) {
 }
 
 /** @returns {Promise<{a: AgentStatus|null, s: StratStatus|null, p: StratStatus|null, t: StratStatus|null}>} */
+// Files are read from gist.githubusercontent.com (raw), which has no hourly limit.
+// The GitHub API (60 checks an hour per network) is only used once, to learn the gist owner's name.
+const STATUS_FILES = ['status.json', 'strat_status.json', 'pab_status.json', 'trend_status.json'];
+const HISTORY_FILES = ['agents_history.json', 'strat_history.json', 'pab_history.json', 'trend_history.json'];
+const HIST_EVERY_MS = 5 * 60 * 1000;
+/** @type {Object<string, {text: string, at: number}>} */ const rawCache = {};
+/** @param {string} id @returns {Promise<string>} */
+async function gistOwner(id) {
+  let o = '';
+  try { o = localStorage.getItem('gist-owner-' + id) || ''; } catch (e) { o = ''; }
+  if (o) return o;
+  try {
+    const r = await fetch(`https://api.github.com/gists/${encodeURIComponent(id)}`, { cache: 'no-store' });
+    if (r.status === 404) throw new Error('No gist with that ID. Check the ID and that the gist exists.');
+    if (r.ok) {
+      /** @type {{owner?: {login?: string}}} */ const j = await r.json();
+      o = (j.owner && j.owner.login) || '';
+    }
+  } catch (e) { if (e instanceof Error && e.message.startsWith('No gist')) throw e; }
+  o = o || 'Vkchamy';
+  try { localStorage.setItem('gist-owner-' + id, o); } catch (e) { /* private mode */ }
+  return o;
+}
+/** @param {string} owner @param {string} id @param {string} name @returns {Promise<string|null>} */
+async function rawFile(owner, id, name) {
+  const r = await fetch(`https://gist.githubusercontent.com/${encodeURIComponent(owner)}/${encodeURIComponent(id)}/raw/${name}?t=${Date.now()}`, { cache: 'no-store' });
+  if (r.status === 404) return null;
+  if (!r.ok) throw new Error(`GitHub answered ${r.status} for ${name}. The page will try again shortly.`);
+  return r.text();
+}
+/** Builds the same shape as the API answer, from raw files. @param {string} id @returns {Promise<GistJSON>} */
+async function rawGist(id) {
+  const owner = await gistOwner(id);
+  /** @type {GistJSON} */ const g = /** @type {GistJSON} */ (/** @type {unknown} */ ({ files: {} }));
+  const now = Date.now();
+  const names = STATUS_FILES.concat(HISTORY_FILES);
+  const texts = await Promise.all(names.map(async (n) => {
+    const c = rawCache[n];
+    if (HISTORY_FILES.includes(n) && c && now - c.at < HIST_EVERY_MS) return c.text;
+    const t = await rawFile(owner, id, n);
+    if (t !== null) rawCache[n] = { text: t, at: now };
+    return t;
+  }));
+  names.forEach((n, i) => { const t = texts[i]; if (t !== null) g.files[n] = /** @type {GistFile} */ (/** @type {unknown} */ ({ content: t, truncated: false, raw_url: '' })); });
+  if (!Object.keys(g.files).length) {
+    try { localStorage.removeItem('gist-owner-' + id); } catch (e) { /* private mode */ }
+    throw new Error('No bot files found in this gist yet. Check the gist ID, and GIST_ID / GIST_TOKEN in each bot\'s .env.');
+  }
+  return g;
+}
 async function load(id) {
-  const r = await fetch(`https://api.github.com/gists/${encodeURIComponent(id)}`, { cache: 'no-store' });
-  if (r.status === 404) throw new Error('No gist with that ID. Check the ID and that the gist exists.');
-  if (r.status === 403) throw new Error('GitHub limit reached for this network (60 checks an hour). The page will try again shortly.');
-  if (!r.ok) throw new Error(`GitHub answered ${r.status}. The page will try again shortly.`);
-  /** @type {GistJSON} */ const g = await r.json();
+  /** @type {GistJSON} */ const g = await rawGist(id);
   const ta = await fileText(g, 'status.json');
   const ts = await fileText(g, 'strat_status.json');
   const tp = await fileText(g, 'pab_status.json');

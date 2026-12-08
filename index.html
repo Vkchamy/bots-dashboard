@@ -76,7 +76,28 @@
   table { width: 100%; border-collapse: collapse; font-size: .92rem; }
   th { text-align: left; font-weight: 700; color: var(--muted); padding: 6px 8px; border-bottom: 1.5px solid var(--rule); }
   td { padding: 7px 8px; border-bottom: 1px solid var(--rule); vertical-align: top; }
-  .scroll { overflow-x: auto; }
+  .scroll { overflow: auto; max-height: 72vh; }
+  .scroll thead th { position: sticky; top: 0; z-index: 2; background: var(--sheet); box-shadow: inset 0 -1px 0 var(--rule); }
+  tr.more .scroll { max-height: none; }
+  th .xh { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; color: var(--muted); font-weight: 600; white-space: nowrap; }
+  th .xh:hover, th .xh.act { color: var(--ink); }
+  th .xh .ic { font-size: .7rem; opacity: .7; } th .xh.act .ic { color: var(--accent); opacity: 1; }
+  th.num .xh { justify-content: flex-end; width: 100%; }
+  .xlpop { position: absolute; z-index: 50; width: 250px; background: var(--sheet); border: 1px solid var(--rule); border-radius: 10px;
+    box-shadow: 0 12px 30px rgba(0,0,0,.5); padding: 10px; font-size: .88rem; }
+  .xlpop button.srt { display: block; width: 100%; text-align: left; background: none; border: 0; color: var(--ink); padding: 6px 8px; border-radius: 6px; cursor: pointer; }
+  .xlpop button.srt:hover { background: var(--field); }
+  .xlpop hr { border: 0; border-top: 1px solid var(--rule); margin: 8px 0; }
+  .xlpop input[type=search], .xlpop input[type=number] { width: 100%; background: var(--field); color: var(--ink); border: 1px solid var(--rule); border-radius: 6px; padding: 5px 8px; }
+  .xlpop .lst { max-height: 200px; overflow: auto; margin: 6px 0; }
+  .xlpop .lst label { display: flex; gap: 6px; align-items: center; padding: 2px 4px; cursor: pointer; }
+  .xlpop .rng { display: flex; gap: 6px; }
+  .xlpop .acts { display: flex; gap: 6px; justify-content: flex-end; margin-top: 8px; }
+  .xlpop .acts button { border: 1px solid var(--rule); background: var(--field); color: var(--ink); border-radius: 6px; padding: 5px 12px; cursor: pointer; }
+  .xlpop .acts button.ok { background: var(--accent); color: var(--paper); border-color: var(--accent); }
+  .xlbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 8px; font-size: .85rem; color: var(--muted); }
+  .xlbar button { border: 1px solid var(--rule); background: var(--field); color: var(--ink); border-radius: 999px; padding: 2px 10px; cursor: pointer; font-size: .82rem; }
+  tr.overall td { background: rgba(224,165,38,.08); font-weight: 600; border-bottom: 1px solid var(--rule); }
   .num { text-align: right; white-space: nowrap; }
   .pos { color: var(--go); font-weight: 700; }
   .neg { color: var(--stop); font-weight: 700; }
@@ -149,8 +170,10 @@
   .bot { background: var(--sheet); border: 1.5px solid var(--ink); border-radius: var(--radius-lg); padding: 18px 20px 16px; display: flex; flex-direction: column; gap: 12px; }
   .bot.b2 { border-color: var(--gold); }
   .bot .top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-  .bot h2 { margin: 0; font-size: 1.35rem; }
-  .bot .sub { color: var(--muted); font-size: .9rem; }
+  .bot h2 { margin: 0; font-size: 1.08rem; }
+  .bot { padding: 14px 16px 14px; gap: 10px; }
+  .bot .how button { padding: 3px 10px; font-size: .8rem; }
+  .bot .sub { color: var(--muted); font-size: .8rem; line-height: 1.35; min-height: 2.7em; }
   .nums { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
   .nums .v { overflow-wrap: anywhere; }
   @media (max-width: 520px) { .nums { grid-template-columns: repeat(2, 1fr); } }
@@ -159,9 +182,9 @@
   .fsel label { display: flex; flex-direction: column; font-size: .8rem; color: var(--muted); gap: 3px; }
   .fsel select { font: inherit; font-size: .9rem; color: var(--ink); background: var(--field); border: 1.5px solid var(--rule); border-radius: 6px; padding: 4px 8px; min-width: 110px; }
   .fsel button { border: 1.5px solid var(--rule); background: var(--field); border-radius: 6px; padding: 5px 12px; cursor: pointer; color: var(--ink); }
-  .nums div { border-top: 1.5px solid var(--rule); padding-top: 6px; }
-  .nums .k { color: var(--muted); font-size: .82rem; }
-  .nums .v { font-family: "IBM Plex Sans", sans-serif; font-weight: 700; font-size: clamp(1.15rem, 1.9vw, 1.6rem); line-height: 1.1; white-space: nowrap; }
+  .nums div { border-top: 1px solid var(--rule); padding-top: 5px; min-width: 0; }
+  .nums .k { color: var(--muted); font-size: .76rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .nums .v { font-family: "IBM Plex Mono", monospace; font-weight: 600; font-size: clamp(.95rem, 1.15vw, 1.2rem); line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .how { display: flex; flex-wrap: wrap; gap: 8px; }
   .how button { border: 1.5px solid var(--ink); background: var(--field); color: var(--ink); border-radius: 999px; padding: 4px 13px; cursor: pointer; font-size: .88rem; }
   .how button.main { background: var(--ink); color: var(--sheet); }
@@ -224,12 +247,15 @@
   .topnav .sep { width: 1px; background: var(--rule); margin: 4px 6px; }
   .clock { margin-left: auto; color: var(--muted); font-family: "IBM Plex Mono", monospace; font-size: .85rem; }
   .pagehead { margin: 22px 0 4px; }
-  .pagehead h1 { font-size: clamp(1.5rem, 3vw, 2.1rem); }
+  .pagehead h1 { font-size: clamp(1.3rem, 2.4vw, 1.7rem); }
+  .beat h1 { font-size: 1.15rem; } .beat { padding-top: 4px; }
+  .bots { gap: 14px; margin: 16px 0 20px; }
   .pagehead p { color: var(--muted); margin: 6px 0 0; max-width: 80ch; }
   .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 18px 0 4px; }
   .kpi { background: var(--sheet); border: 1px solid var(--rule); border-radius: 10px; padding: 12px 14px; }
   .kpi .k { color: var(--muted); font-size: .8rem; text-transform: none; }
-  .kpi .v { font-size: 1.45rem; font-weight: 600; margin-top: 2px; }
+  .kpi .v { font-size: 1.35rem; font-weight: 600; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .oldsel { display: none !important; }
   .kpi .s { color: var(--muted); font-size: .8rem; }
   .bot h2 a { color: inherit; text-decoration: none; } .bot h2 a:hover { text-decoration: underline; }
   details.fold.flat { border-top: 0; padding-top: 0; margin-top: 0; }
@@ -287,6 +313,7 @@
     <a href="#/strategies" data-r="strategies">Strategies</a>
     <a href="#/trades" data-r="trades">Trades</a>
     <a href="#/research" data-r="research">Research</a>
+    <a href="#/live" data-r="live">Live chart</a>
   </nav>
   <span class="clock" id="clock"></span>
 </div></header>
@@ -309,7 +336,7 @@
           <div><div class="k">Open P/L</div><div class="v" id="a-opl">–</div></div>
           <div><div class="k">Today (closed)</div><div class="v" id="a-today">–</div></div>
           <div><div class="k">All closed</div><div class="v" id="a-net">–</div></div>
-          <div><div class="k">Capital (balance)</div><div class="v" id="a-bal">–</div></div>
+          <div><div class="k">Balance</div><div class="v" id="a-bal">–</div></div>
           <div><div class="k">Equity now</div><div class="v" id="a-nav">–</div></div>
         </div>
         <div class="how" role="group" aria-label="How the Trade Agent works">
@@ -327,7 +354,7 @@
           <div><div class="k">Open P/L</div><div class="v" id="s-opl">–</div></div>
           <div><div class="k">Today (closed)</div><div class="v" id="s-today">–</div></div>
           <div><div class="k">All closed</div><div class="v" id="s-net">–</div></div>
-          <div><div class="k">Capital (balance)</div><div class="v" id="s-bal">–</div></div>
+          <div><div class="k">Balance</div><div class="v" id="s-bal">–</div></div>
           <div><div class="k">Equity now</div><div class="v" id="s-nav">–</div></div>
         </div>
         <div class="how" role="group" aria-label="How the RSI, VWAP, Gaussian Filter bot works">
@@ -345,7 +372,7 @@
           <div><div class="k">Open P/L</div><div class="v" id="p-opl">–</div></div>
           <div><div class="k">Today (closed)</div><div class="v" id="p-today">–</div></div>
           <div><div class="k">All closed</div><div class="v" id="p-net">–</div></div>
-          <div><div class="k">Capital (balance)</div><div class="v" id="p-bal">–</div></div>
+          <div><div class="k">Balance</div><div class="v" id="p-bal">–</div></div>
           <div><div class="k">Equity now</div><div class="v" id="p-nav">–</div></div>
         </div>
         <div class="how" role="group" aria-label="How the Price Action Bot works">
@@ -362,7 +389,7 @@
           <div><div class="k">Open P/L</div><div class="v" id="t-opl">–</div></div>
           <div><div class="k">Today (closed)</div><div class="v" id="t-today">–</div></div>
           <div><div class="k">All closed</div><div class="v" id="t-net">–</div></div>
-          <div><div class="k">Capital (balance)</div><div class="v" id="t-bal">–</div></div>
+          <div><div class="k">Balance</div><div class="v" id="t-bal">–</div></div>
           <div><div class="k">Equity now</div><div class="v" id="t-nav">–</div></div>
         </div>
         <div class="how" role="group" aria-label="How the Trend Bot works">
@@ -376,22 +403,22 @@
 
     <section class="panel" id="open-panel">
       <h2>Open trades</h2>
-      <p class="hint">All bots. Click a trade to see its stop, target and every update.</p>
+      <p class="hint">All bots. Click a column title to sort or filter like Excel. Click a trade to see its stop, target and every update.</p>
+      <div class="xlbar" id="open-xl"></div>
       <div class="fsel" role="group" aria-label="Filter open trades">
-        <label>Bot<select id="o-bot"><option value="">All bots</option><option value="a">Trade Agent</option><option value="s">RSI, VWAP, Gaussian Filter</option><option value="p">Price Action Bot</option><option value="t">Trend Bot</option></select></label>
-        <label>Timeframe<select id="o-tf"><option value="">All</option></select></label>
-        <label>Market<select id="o-mkt"><option value="">All</option></select></label>
-        <label>Strategy<select id="o-strat"><option value="">All</option></select></label>
-        <label>Side<select id="o-side"><option value="">Both</option><option value="buy">Buy</option><option value="sell">Sell</option></select></label>
-        <label>P/L now<select id="o-res"><option value="">All</option><option value="win">In profit</option><option value="loss">In loss</option></select></label>
-        <label>Opened<select id="o-per"><option value="">Any time</option><option value="today">Today</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option></select></label>
+        <label class="oldsel">Bot<select id="o-bot"><option value="">All bots</option><option value="a">Trade Agent</option><option value="s">RSI, VWAP, Gaussian Filter</option><option value="p">Price Action Bot</option><option value="t">Trend Bot</option></select></label>
+        <label class="oldsel">Timeframe<select id="o-tf"><option value="">All</option></select></label>
+        <label class="oldsel">Market<select id="o-mkt"><option value="">All</option></select></label>
+        <label class="oldsel">Strategy<select id="o-strat"><option value="">All</option></select></label>
+        <label class="oldsel">Side<select id="o-side"><option value="">Both</option><option value="buy">Buy</option><option value="sell">Sell</option></select></label>
+        <label class="oldsel">P/L now<select id="o-res"><option value="">All</option><option value="win">In profit</option><option value="loss">In loss</option></select></label>
+        <label class="oldsel">Opened<select id="o-per"><option value="">Any time</option><option value="today">Today</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option></select></label>
         <label>From date<input type="date" id="o-from"></label>
         <label>To date<input type="date" id="o-to"></label>
-        <button type="button" id="o-clear">Clear filters</button>
+        <button type="button" id="o-clear">Clear dates</button>
       </div>
       <div class="scroll"><table>
-        <thead><tr><th></th><th>Bot</th><th>Strategy</th><th>TF</th><th>Market</th><th>Side</th><th>Running for</th>
-          <th class="num">Entry</th><th class="num">P/L ($)</th></tr></thead>
+        <thead id="open-head"></thead>
         <tbody id="trades"></tbody>
       </table></div>
       <p class="sumline" id="open-sum"></p>
@@ -403,16 +430,14 @@
       <div class="fsel" role="group" aria-label="Rank options">
         <label>Bot<select id="rk-bot"><option value="">All bots</option><option value="a">Trade Agent</option><option value="s">RSI, VWAP, Gaussian Filter</option><option value="p">Price Action Bot</option><option value="t">Trend Bot</option></select></label>
         <label>Rank<select id="rk-by"><option value="strat">By strategy</option><option value="bot">By bot</option></select></label>
-        <label>Sort by<select id="rk-sort"><option value="net">Net P/L</option><option value="pf">Profit factor</option><option value="win">Win rate</option>
-          <option value="exp">Avg P/L per trade</option><option value="trades">Trades</option><option value="dd">Smallest drawdown</option></select></label>
-        <label>Min trades<select id="rk-min"><option value="0">Any</option><option value="10">10+</option><option value="30" selected>30+</option><option value="100">100+</option></select></label>
+        <label>Min trades<select id="rk-min"><option value="0">All</option><option value="10">10+</option><option value="30" selected>30+</option><option value="100">100+</option></select></label>
         <label>From<input type="date" id="rk-from"></label>
         <label>To<input type="date" id="rk-to"></label>
         <button type="button" id="rk-clear">All dates</button>
       </div>
+      <div class="xlbar" id="rank-xl"></div>
       <div class="scroll"><table class="rank">
-        <thead><tr><th>#</th><th>Bot</th><th id="rk-h-strat">Strategy</th><th id="rk-h-tf">TF</th><th class="num">Trades</th><th class="num">Win %</th>
-          <th class="num">Profit factor</th><th class="num">Net P/L</th><th class="num">Avg / trade</th><th class="num">Max drawdown</th><th>Last trade</th><th></th></tr></thead>
+        <thead id="rank-head"></thead>
         <tbody id="rank"></tbody>
       </table></div>
       <p class="hint" id="rk-note"></p>
@@ -427,20 +452,20 @@
         <span class="note" id="h-note">Showing the latest trades each bot sends (about 60 per bot).</span>
       </div>
       <div class="fsel" role="group" aria-label="Filter closed trades">
-        <label>Bot<select id="f-bot"><option value="">All bots</option><option value="a">Trade Agent</option><option value="s">RSI, VWAP, Gaussian Filter</option><option value="p">Price Action Bot</option><option value="t">Trend Bot</option></select></label>
-        <label>Timeframe<select id="f-tf"><option value="">All</option></select></label>
-        <label>Market<select id="f-mkt"><option value="">All</option></select></label>
-        <label>Strategy<select id="f-strat"><option value="">All</option></select></label>
-        <label>Side<select id="f-side"><option value="">Both</option><option value="buy">Buy</option><option value="sell">Sell</option></select></label>
-        <label>Result<select id="f-res"><option value="">All</option><option value="win">Profit</option><option value="loss">Loss</option></select></label>
-        <label>Closed<select id="f-per"><option value="">Any time</option><option value="today">Today</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option></select></label>
+        <label class="oldsel">Bot<select id="f-bot"><option value="">All bots</option><option value="a">Trade Agent</option><option value="s">RSI, VWAP, Gaussian Filter</option><option value="p">Price Action Bot</option><option value="t">Trend Bot</option></select></label>
+        <label class="oldsel">Timeframe<select id="f-tf"><option value="">All</option></select></label>
+        <label class="oldsel">Market<select id="f-mkt"><option value="">All</option></select></label>
+        <label class="oldsel">Strategy<select id="f-strat"><option value="">All</option></select></label>
+        <label class="oldsel">Side<select id="f-side"><option value="">Both</option><option value="buy">Buy</option><option value="sell">Sell</option></select></label>
+        <label class="oldsel">Result<select id="f-res"><option value="">All</option><option value="win">Profit</option><option value="loss">Loss</option></select></label>
+        <label class="oldsel">Closed<select id="f-per"><option value="">Any time</option><option value="today">Today</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option></select></label>
         <label>From date<input type="date" id="f-from"></label>
         <label>To date<input type="date" id="f-to"></label>
         <button type="button" id="f-clear">Clear filters</button>
       </div>
+      <div class="xlbar" id="closed-xl"></div>
       <div class="scroll"><table>
-        <thead><tr><th>Bot</th><th>Strategy</th><th>TF</th><th>Market</th><th>Side</th><th>Opened</th><th>Closed</th><th>Held</th>
-          <th class="num">Entry</th><th class="num">Exit</th><th>Why closed</th><th class="num">P/L ($)</th></tr></thead>
+        <thead id="closed-head"></thead>
         <tbody id="closed"></tbody>
       </table></div>
       <div class="pager"><button type="button" class="btn ghost" id="pg-prev">‹ Newer</button><span id="pg-info"></span>
@@ -596,6 +621,19 @@
       </section>
     </div>
     </div></details>
+
+    <section class="panel" id="live-panel" hidden>
+      <h2>Live chart</h2>
+      <p class="hint">Real-time price from TradingView (OANDA feed), with EMA 9, EMA 21, VWAP and RSI 14 — the same lines bot 2 uses. The bot's own trades are on its page (RSI·VWAP·Gauss → step by step). Change the market or timeframe on the chart itself.</p>
+      <div class="chips" id="live-sym">
+        <button type="button" data-s="OANDA:XAUUSD" class="on">Gold</button><button type="button" data-s="OANDA:EURUSD">EUR/USD</button>
+        <button type="button" data-s="OANDA:GBPUSD">GBP/USD</button><button type="button" data-s="OANDA:USDJPY">USD/JPY</button>
+        <button type="button" data-s="OANDA:AUDUSD">AUD/USD</button><button type="button" data-s="OANDA:USDCHF">USD/CHF</button>
+        <a class="seeall" style="margin:0 0 0 auto" href="https://www.tradingview.com/chart/?symbol=OANDA%3AXAUUSD" target="_blank" rel="noopener">Open in TradingView ↗</a>
+        <a class="seeall" style="margin:0 0 0 14px" href="https://vela.luxalgo.com/chart/w0groqf595k9lpty0q0fnnue" target="_blank" rel="noopener">Open in Vela (LuxAlgo) ↗</a>
+      </div>
+      <div id="tv-live" style="height:72vh; min-height:480px; border:1px solid var(--rule); border-radius:8px; overflow:hidden"></div>
+    </section>
 
     <section class="panel" id="research" hidden>
       <h2>Model research log</h2>
@@ -1097,18 +1135,20 @@ const botTag = (b) => b === 'a' ? `<span class="tag a">${BOT_A}</span>` : (b ===
 /** @type {Set<string>} */ const openSet = new Set();
 function renderOpen() {
   fillOpenFilters();
-  const rows = openRows.filter(passOpen);
+  xlSet('open', OPEN_COLS, 'open', -1, renderOpen, openRows.filter(passOpen));
+  const rows = /** @type {Row[]} */ (xlRows('open'));
+  xlHead('open', 'open-head', '<th></th>', ''); xlBar('open', 'open-xl');
   const tot = rows.reduce((t, r) => t + r.pl, 0), up = rows.filter((r) => r.pl > 0).length;
   $('open-sum').innerHTML = openRows.length ? `Shown: <b>${rows.length}</b> of ${openRows.length} open trades · in profit <b>${up}</b> · in loss <b>${rows.length - up}</b> · open P/L <b class="${plCls(tot)}">${money(tot)}</b>` : '';
   $('trades').innerHTML = rows.length ? rows.map((r) => {
     const k = `${r.bot}|${r.strategy}|${r.tf}|${r.instrument}|${r.open_time}`, on = openSet.has(k);
     const head = `<tr class="click${on ? ' on' : ''}" data-k="${esc(k)}" title="Click to ${on ? 'close' : 'open'} details"><td class="car">${on ? '▾' : '▸'}</td>
     <td>${botTag(r.bot)}</td><td>${esc(r.strategy)}</td><td>${esc(r.tf || '—')}</td>
-    <td>${mkt(r.instrument)}</td><td>${side(r.side)}</td>
-    <td class="when" data-open="${esc(r.open_time)}">${dur(Date.now() - new Date(r.open_time).getTime())}</td>
+    <td>${mkt(r.instrument)}</td><td>${side(r.side)}</td><td class="when">${localTime(r.open_time)}</td>
+    <td class="when num" data-open="${esc(r.open_time)}">${dur(Date.now() - new Date(r.open_time).getTime())}</td>
     <td class="num">${px(r.entry, r.instrument)}</td><td class="num ${plCls(r.pl)}">${r.pl.toFixed(2)}</td></tr>`;
     if (!on) return head;
-    return head + `<tr class="more"><td></td><td colspan="8"><div class="kv">
+    return head + `<tr class="more"><td></td><td colspan="9"><div class="kv">
       <div><div class="k">Opened (your time)</div><div class="v">${localTime(r.open_time)}</div></div>
       <div><div class="k">Opened (New York)</div><div class="v">${nyTime(r.open_time)}</div></div>
       <div><div class="k">Stop now</div><div class="v">${r.stop ? px(r.stop, r.instrument) : 'none'}</div></div>
@@ -1117,11 +1157,13 @@ function renderOpen() {
       ${r.updates.length ? `<b>Updates</b><ol>${r.updates.map((u) => `<li><span class="when">${localTime(u.time)}</span> ${esc(u.text)}</li>`).join('')}</ol>` : '<span class="when">No updates yet.</span>'}
       ${r.reason ? `<p class="when">${esc(r.reason)}</p>` : ''}</td></tr>`;
   }).join('')
-    : `<tr><td colspan="9" class="empty">${openRows.length ? 'No open trades match these filters.' : 'No open trades in any bot.'}</td></tr>`;
+    : `<tr><td colspan="10" class="empty">${openRows.length ? 'No open trades match these filters.' : 'No open trades in any bot.'}</td></tr>`;
 }
 
 function renderClosed() {
-  const rows = closedRows.filter(passFilters);
+  xlSet('closed', CLOSED_COLS, 'close', -1, () => { page = 0; renderClosed(); }, closedRows.filter(passFilters));
+  const rows = /** @type {Row[]} */ (xlRows('closed'));
+  xlHead('closed', 'closed-head', '', ''); xlBar('closed', 'closed-xl');
   const pages = Math.max(1, Math.ceil(rows.length / PAGE));
   if (page >= pages) page = pages - 1;
   if (page < 0) page = 0;
@@ -1201,6 +1243,165 @@ function renderTrend(s) {
     : '<li class="empty">Nothing yet since the bot started.</li>';
 }
 
+// ───────── Excel-style column sort + filter (used by the rank, open and closed tables) ─────────
+/** @typedef {Row|RankJSON} XRow */
+/** @typedef {{key: string, label: string, type: 'text'|'num'|'date', get: (r: XRow) => (string|number), num?: boolean}} XCol */
+/** @typedef {{vals: string[]|null, min: number|null, max: number|null}} XFilt */
+/** @typedef {{sortKey: string, dir: number, f: Object<string, XFilt>, cols: XCol[], base: XRow[], redraw: () => void}} XState */
+/** @type {Object<string, XState>} */ const XL = {};
+/** @param {string} id @param {XCol[]} cols @param {string} sortKey @param {number} dir @param {() => void} redraw @param {XRow[]} base */
+function xlSet(id, cols, sortKey, dir, redraw, base) {
+  if (!XL[id]) XL[id] = { sortKey, dir, f: {}, cols, base, redraw };
+  XL[id].cols = cols; XL[id].base = base; XL[id].redraw = redraw;
+  for (const k of Object.keys(XL[id].f)) if (!cols.some((c) => c.key === k)) delete XL[id].f[k];
+  return XL[id];
+}
+/** text shown in the filter list for one value @param {XCol} c @param {XRow} r */
+function xlVal(c, r) { const v = c.get(r); return c.type === 'date' ? (v ? localDay(String(v)) : '—') : String(v); }
+/** @param {XState} st @param {XRow} r @param {string} skip */
+function xlPass(st, r, skip) {
+  for (const c of st.cols) {
+    if (c.key === skip) continue;
+    const f = st.f[c.key]; if (!f) continue;
+    if (f.vals && !f.vals.includes(xlVal(c, r))) return false;
+    const v = Number(c.get(r));
+    if (f.min !== null && !(v >= f.min)) return false;
+    if (f.max !== null && !(v <= f.max)) return false;
+  }
+  return true;
+}
+/** filtered + sorted rows @param {string} id */
+function xlRows(id) {
+  const st = XL[id];
+  const out = st.base.filter((r) => xlPass(st, r, ''));
+  const c = st.cols.find((x) => x.key === st.sortKey);
+  if (c) out.sort((p, q) => {
+    const a = c.get(p), b = c.get(q);
+    const d = (typeof a === 'number' && typeof b === 'number') ? a - b : String(a).localeCompare(String(b), undefined, { numeric: true });
+    return d * st.dir;
+  });
+  return out;
+}
+/** @param {string} id @param {string} headId @param {string} lead extra cells before @param {string} tail extra cells after */
+function xlHead(id, headId, lead, tail) {
+  const st = XL[id];
+  $(headId).innerHTML = `<tr>${lead}${st.cols.map((c) => {
+    const act = !!st.f[c.key] || st.sortKey === c.key;
+    const arrow = st.sortKey === c.key ? (st.dir > 0 ? '▲' : '▼') : '▾';
+    return `<th class="${c.num ? 'num' : ''}"><button type="button" class="xh${act ? ' act' : ''}" data-x="${id}" data-k="${c.key}">${esc(c.label)}${st.f[c.key] ? ' ●' : ''} <span class="ic">${arrow}</span></button></th>`;
+  }).join('')}${tail}</tr>`;
+}
+/** active-filter chips above a table @param {string} id @param {string} barId */
+function xlBar(id, barId) {
+  const st = XL[id], keys = Object.keys(st.f);
+  $(barId).innerHTML = keys.length ? 'Column filters: ' + keys.map((k) => {
+    const c = st.cols.find((x) => x.key === k), f = st.f[k];
+    const t = f.vals ? (f.vals.length <= 2 ? f.vals.join(', ') : `${f.vals.length} values`) : `${f.min ?? '…'} to ${f.max ?? '…'}`;
+    return `<button type="button" data-xc="${id}|${k}" title="Remove this filter">${esc(c ? c.label : k)}: ${esc(t)} ✕</button>`;
+  }).join(' ') + ` <button type="button" data-xc="${id}|*">Clear all</button>` : '';
+}
+let xlPopEl = /** @type {HTMLDivElement|null} */ (null);
+function xlClose() { if (xlPopEl) { xlPopEl.remove(); xlPopEl = null; } }
+/** open the Excel-style menu under a column title @param {HTMLElement} btn */
+function xlOpen(btn) {
+  xlClose();
+  const id = btn.getAttribute('data-x') || '', key = btn.getAttribute('data-k') || '';
+  const st = XL[id], c = st.cols.find((x) => x.key === key); if (!c) return;
+  const pop = document.createElement('div'); pop.className = 'xlpop'; xlPopEl = pop;
+  const isNum = c.type === 'num';
+  const f = st.f[key] || { vals: null, min: null, max: null };
+  /** @type {string[]} */ let vals = [];
+  if (!isNum) {
+    vals = Array.from(new Set(st.base.filter((r) => xlPass(st, r, key)).map((r) => xlVal(c, r))));
+    vals.sort((a, b) => (c.type === 'date' ? b.localeCompare(a) : a.localeCompare(b, undefined, { numeric: true })));
+  }
+  pop.innerHTML = `<button type="button" class="srt" data-s="1">${isNum ? 'Sort smallest → largest' : (c.type === 'date' ? 'Sort oldest → newest' : 'Sort A → Z')}</button>
+    <button type="button" class="srt" data-s="-1">${isNum ? 'Sort largest → smallest' : (c.type === 'date' ? 'Sort newest → oldest' : 'Sort Z → A')}</button><hr>
+    ${isNum ? `<div class="rng"><input type="number" step="any" placeholder="Min" id="xl-min" value="${f.min ?? ''}"><input type="number" step="any" placeholder="Max" id="xl-max" value="${f.max ?? ''}"></div>`
+      : `<input type="search" placeholder="Search" id="xl-q"><div class="lst" id="xl-lst"><label><input type="checkbox" id="xl-all" ${f.vals ? '' : 'checked'}> <b>(Select all)</b></label>
+      ${vals.map((v) => `<label><input type="checkbox" class="xl-v" value="${esc(v)}" ${!f.vals || f.vals.includes(v) ? 'checked' : ''}> ${esc(v)}</label>`).join('')}</div>`}
+    <div class="acts"><button type="button" id="xl-clr">Clear</button><button type="button" class="ok" id="xl-ok">Apply</button></div>`;
+  document.body.appendChild(pop);
+  const r = btn.getBoundingClientRect();
+  pop.style.left = `${Math.max(8, Math.min(window.scrollX + r.left, window.scrollX + document.documentElement.clientWidth - 262))}px`;
+  pop.style.top = `${window.scrollY + r.bottom + 4}px`;
+  const boxes = () => /** @type {HTMLInputElement[]} */ (Array.from(pop.querySelectorAll('.xl-v')));
+  pop.addEventListener('click', (ev) => ev.stopPropagation());
+  for (const b of pop.querySelectorAll('button.srt')) b.addEventListener('click', () => { st.sortKey = key; st.dir = Number(b.getAttribute('data-s')); xlClose(); st.redraw(); });
+  const all = /** @type {HTMLInputElement|null} */ (pop.querySelector('#xl-all'));
+  if (all) all.addEventListener('change', () => boxes().forEach((x) => { if (!(/** @type {HTMLElement} */ (x.parentElement)).hidden) x.checked = all.checked; }));
+  const q = /** @type {HTMLInputElement|null} */ (pop.querySelector('#xl-q'));
+  if (q) q.addEventListener('input', () => boxes().forEach((x) => { /** @type {HTMLElement} */ (x.parentElement).hidden = !x.value.toLowerCase().includes(q.value.toLowerCase()); }));
+  /** @type {HTMLButtonElement} */ (pop.querySelector('#xl-clr')).addEventListener('click', () => { delete st.f[key]; xlClose(); st.redraw(); });
+  /** @type {HTMLButtonElement} */ (pop.querySelector('#xl-ok')).addEventListener('click', () => {
+    if (isNum) {
+      const mn = /** @type {HTMLInputElement} */ (pop.querySelector('#xl-min')).value, mx = /** @type {HTMLInputElement} */ (pop.querySelector('#xl-max')).value;
+      if (mn === '' && mx === '') delete st.f[key]; else st.f[key] = { vals: null, min: mn === '' ? null : Number(mn), max: mx === '' ? null : Number(mx) };
+    } else {
+      const on = boxes().filter((x) => x.checked && !(/** @type {HTMLElement} */ (x.parentElement)).hidden).map((x) => x.value);
+      if (on.length === vals.length) delete st.f[key]; else st.f[key] = { vals: on, min: null, max: null };
+    }
+    xlClose(); st.redraw();
+  });
+  if (q) q.focus();
+}
+document.addEventListener('click', (ev) => {
+  const t = /** @type {HTMLElement} */ (ev.target);
+  const h = /** @type {HTMLElement|null} */ (t.closest('.xh'));
+  if (h) { ev.stopPropagation(); if (xlPopEl && xlPopEl.getAttribute('data-for') === h.getAttribute('data-x') + h.getAttribute('data-k')) { xlClose(); return; } xlOpen(h); if (xlPopEl) xlPopEl.setAttribute('data-for', (h.getAttribute('data-x') || '') + (h.getAttribute('data-k') || '')); return; }
+  const chip = /** @type {HTMLElement|null} */ (t.closest('[data-xc]'));
+  if (chip) { const [id, k] = (chip.getAttribute('data-xc') || '').split('|'); if (k === '*') XL[id].f = {}; else delete XL[id].f[k]; XL[id].redraw(); return; }
+  if (xlPopEl && !t.closest('.xlpop')) xlClose();
+});
+document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') xlClose(); });
+const BOT_NAME = (/** @type {string} */ b) => ({ a: BOT_A, s: BOT_S, p: BOT_P, t: BOT_T })[/** @type {'a'|'s'|'p'|'t'} */ (b)] || b;
+const SIDE_NAME = (/** @type {string} */ x) => (x === 'buy' ? 'Buy' : 'Sell');
+const MKT_NAME = (/** @type {string} */ x) => x.replace('_', '/');
+const heldMin = (/** @type {Row} */ r) => Math.round(((r.close_time ? new Date(r.close_time).getTime() : Date.now()) - new Date(r.open_time).getTime()) / 60000);
+/** @param {XRow} x */ const asRow = (x) => /** @type {Row} */ (x);
+/** @param {XRow} x */ const asRank = (x) => /** @type {RankJSON} */ (x);
+/** @type {XCol[]} */
+const OPEN_COLS = [
+  { key: 'bot', label: 'Bot', type: 'text', get: (x) => BOT_NAME(asRow(x).bot) },
+  { key: 'strategy', label: 'Strategy', type: 'text', get: (x) => asRow(x).strategy },
+  { key: 'tf', label: 'TF', type: 'text', get: (x) => asRow(x).tf || '—' },
+  { key: 'mkt', label: 'Market', type: 'text', get: (x) => MKT_NAME(asRow(x).instrument) },
+  { key: 'side', label: 'Side', type: 'text', get: (x) => SIDE_NAME(asRow(x).side) },
+  { key: 'open', label: 'Opened', type: 'date', get: (x) => asRow(x).open_time },
+  { key: 'held', label: 'Running for (min)', type: 'num', num: true, get: (x) => heldMin(asRow(x)) },
+  { key: 'entry', label: 'Entry', type: 'num', num: true, get: (x) => asRow(x).entry },
+  { key: 'pl', label: 'P/L ($)', type: 'num', num: true, get: (x) => asRow(x).pl },
+];
+/** @type {XCol[]} */
+const CLOSED_COLS = [
+  { key: 'bot', label: 'Bot', type: 'text', get: (x) => BOT_NAME(asRow(x).bot) },
+  { key: 'strategy', label: 'Strategy', type: 'text', get: (x) => asRow(x).strategy },
+  { key: 'tf', label: 'TF', type: 'text', get: (x) => asRow(x).tf || '—' },
+  { key: 'mkt', label: 'Market', type: 'text', get: (x) => MKT_NAME(asRow(x).instrument) },
+  { key: 'side', label: 'Side', type: 'text', get: (x) => SIDE_NAME(asRow(x).side) },
+  { key: 'open', label: 'Opened', type: 'date', get: (x) => asRow(x).open_time },
+  { key: 'close', label: 'Closed', type: 'date', get: (x) => asRow(x).close_time },
+  { key: 'held', label: 'Held (min)', type: 'num', num: true, get: (x) => heldMin(asRow(x)) },
+  { key: 'entry', label: 'Entry', type: 'num', num: true, get: (x) => asRow(x).entry },
+  { key: 'exit', label: 'Exit', type: 'num', num: true, get: (x) => asRow(x).exit },
+  { key: 'why', label: 'Why closed', type: 'text', get: (x) => asRow(x).reason || '—' },
+  { key: 'pl', label: 'P/L ($)', type: 'num', num: true, get: (x) => asRow(x).pl },
+];
+/** @param {boolean} byBot @returns {XCol[]} */
+function rankCols(byBot) {
+  /** @type {XCol[]} */ const c = [{ key: 'bot', label: 'Bot', type: 'text', get: (x) => BOT_NAME(asRank(x).bot) }];
+  if (!byBot) c.push({ key: 'strategy', label: 'Strategy', type: 'text', get: (x) => asRank(x).strategy },
+    { key: 'tf', label: 'TF', type: 'text', get: (x) => asRank(x).tf || '—' });
+  c.push({ key: 'trades', label: 'Trades', type: 'num', num: true, get: (x) => asRank(x).trades },
+    { key: 'win', label: 'Win %', type: 'num', num: true, get: (x) => Math.round(1000 * asRank(x).win) / 10 },
+    { key: 'pf', label: 'Profit factor', type: 'num', num: true, get: (x) => Math.round(100 * asRank(x).pf) / 100 },
+    { key: 'net', label: 'Net P/L', type: 'num', num: true, get: (x) => Math.round(100 * asRank(x).net) / 100 },
+    { key: 'exp', label: 'Avg / trade', type: 'num', num: true, get: (x) => Math.round(100 * asRank(x).exp) / 100 },
+    { key: 'dd', label: 'Max drawdown', type: 'num', num: true, get: (x) => -asRank(x).dd },
+    { key: 'last', label: 'Last trade', type: 'date', get: (x) => asRank(x).last });
+  return c;
+}
+
 // ───────── Site pages (hash routes) ─────────
 /** @typedef {{name: string, bot: string}} RouteJSON */
 /** @type {RouteJSON} */ let route = { name: 'home', bot: '' };
@@ -1211,24 +1412,26 @@ const PAGE_TEXT = {
   strategies: ['Strategy rank', 'Every strategy of every bot, ranked from its closed trades. Click a row for its full performance.'],
   trades: ['Trades', 'All open and closed trades of every bot, with filters.'],
   research: ['Research', 'Every model we tested before going live, and why it was kept or dropped.'],
+  live: ['Live chart', 'Real-time market chart, updated tick by tick.'],
 };
 /** @returns {RouteJSON} */
 function parseRoute() {
   const h = location.hash.replace(/^#\/?/, '');
   const m = h.match(/^bot\/([aspt])$/);
   if (m) return { name: 'bot', bot: m[1] };
-  return { name: ['strategies', 'trades', 'research'].includes(h) ? h : 'home', bot: '' };
+  return { name: ['strategies', 'trades', 'research', 'live'].includes(h) ? h : 'home', bot: '' };
 }
 /** Show only the blocks of this page, in page order. */
 function applyRoute() {
   route = parseRoute();
   const board = $('board'), foot = /** @type {HTMLElement} */ (board.querySelector('footer'));
-  const blocks = ['pagehead', 'kpis', 'cards', 'fold-kpi', 'open-panel', 'rank-panel', 'fold-closed', 'research', ...Object.values(BOT_FOLD)];
+  const blocks = ['pagehead', 'kpis', 'cards', 'fold-kpi', 'open-panel', 'rank-panel', 'fold-closed', 'research', 'live-panel', ...Object.values(BOT_FOLD)];
   /** @type {string[]} */ let show;
   if (route.name === 'bot') show = ['pagehead', 'cards', BOT_FOLD[/** @type {'a'|'s'|'p'|'t'} */ (route.bot)], 'open-panel', 'rank-panel', 'fold-closed'];
   else if (route.name === 'strategies') show = ['pagehead', 'rank-panel'];
   else if (route.name === 'trades') show = ['pagehead', 'open-panel', 'fold-closed'];
   else if (route.name === 'research') show = ['pagehead', 'research'];
+  else if (route.name === 'live') show = ['pagehead', 'live-panel'];
   else show = ['pagehead', 'kpis', 'cards', 'open-panel', 'rank-panel', 'fold-kpi'];
   for (const id of blocks) $(id).hidden = !show.includes(id);
   for (const id of show) board.insertBefore($(id), $('err-panel'));
@@ -1254,9 +1457,39 @@ function applyRoute() {
   for (const a of document.querySelectorAll('#topnav a')) a.classList.toggle('on', a.getAttribute('data-r') === (route.name === 'bot' ? 'bot/' + route.bot : route.name));
   if (lastData) { renderOpen(); renderRank(); renderClosed(); renderCharts(lastData); }
   if (route.name === 'research') renderResearch();
+  if (route.name === 'live') liveChart(liveSym);
   window.scrollTo(0, 0);
 }
 window.addEventListener('hashchange', applyRoute);
+
+// ───────── Live chart (TradingView free widget, loaded only on the Live chart page) ─────────
+let liveSym = 'OANDA:XAUUSD';
+let tvLoading = /** @type {Promise<void>|null} */ (null);
+function loadTv() {
+  if (!tvLoading) tvLoading = new Promise((ok, bad) => {
+    const sc = document.createElement('script'); sc.src = 'https://s3.tradingview.com/tv.js'; sc.onload = () => ok(); sc.onerror = () => bad(new Error('TradingView did not load'));
+    document.head.appendChild(sc);
+  });
+  return tvLoading;
+}
+/** @param {string} sym */
+async function liveChart(sym) {
+  liveSym = sym;
+  try { await loadTv(); } catch (e) { $('tv-live').innerHTML = '<p class="empty" style="padding:16px">The TradingView chart could not load. Check your internet or ad blocker, or use "Open in TradingView".</p>'; return; }
+  $('tv-live').innerHTML = '';
+  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Etc/UTC';
+  // TradingView is a global from tv.js
+  const TV = /** @type {{widget: new (o: Object<string, unknown>) => unknown}} */ (/** @type {unknown} */ (window)['TradingView']);
+  new TV.widget({
+    container_id: 'tv-live', symbol: sym, interval: '5', timezone: tz, theme: 'dark', style: '1', locale: 'en', autosize: true,
+    allow_symbol_change: true, hide_side_toolbar: false, withdateranges: true, details: false,
+    studies: [{ id: 'MAExp@tv-basicstudies', inputs: { length: 9 } }, { id: 'MAExp@tv-basicstudies', inputs: { length: 21 } }, 'VWAP@tv-basicstudies', 'RSI@tv-basicstudies'],
+  });
+  for (const b of document.querySelectorAll('#live-sym button')) b.classList.toggle('on', b.getAttribute('data-s') === sym);
+  const tvLink = /** @type {HTMLAnchorElement|null} */ (document.querySelector('#live-sym a[href*="tradingview"]'));
+  if (tvLink) tvLink.href = `https://www.tradingview.com/chart/?symbol=${encodeURIComponent(sym)}`;
+}
+$('live-sym').addEventListener('click', (ev) => { const b = /** @type {HTMLElement} */ (ev.target).closest('button'); if (b) liveChart(b.getAttribute('data-s') || liveSym); });
 
 /** Headline numbers for the Overview page. */
 function renderKpis() {
@@ -1371,7 +1604,7 @@ function rankStats(key, bot, strategy, tf, rows) {
 }
 function renderRank() {
   const v = (/** @type {string} */ id) => /** @type {HTMLInputElement} */ ($(id)).value;
-  const by = v('rk-by'), sort = v('rk-sort'), min = Number(v('rk-min')), fd = v('rk-from'), td = v('rk-to'), rb = v('rk-bot');
+  const by = v('rk-by'), min = Number(v('rk-min')), fd = v('rk-from'), td = v('rk-to'), rb = v('rk-bot');
   const rows = allRows.filter((r) => (!rb || r.bot === rb) && (!fd || localDay(r.close_time) >= fd) && (!td || localDay(r.close_time) <= td));
   /** @type {Object<string, Row[]>} */ const g = {};
   for (const r of rows) {
@@ -1381,32 +1614,47 @@ function renderRank() {
   let list = Object.entries(g).map(([k, rs]) => rankStats(k, rs[0].bot, by === 'bot' ? '' : rs[0].strategy, by === 'bot' ? '' : (rs[0].tf || ''), rs));
   const hidden = list.filter((x) => x.trades < min).length;
   list = list.filter((x) => x.trades >= min);
-  /** @type {Object<string, (x: RankJSON) => number>} */
-  const val = { net: (x) => x.net, pf: (x) => x.pf, win: (x) => x.win, exp: (x) => x.exp, trades: (x) => x.trades, dd: (x) => -x.dd };
-  list.sort((p, q) => (val[sort] || val.net)(q) - (val[sort] || val.net)(p));
-  const fullLen = list.length;
-  if (rankLimit && list.length > rankLimit) list = list.slice(0, rankLimit);
+  const cols = rankCols(by === 'bot');
+  xlSet(by === 'bot' ? 'rankb' : 'rank', cols, 'net', -1, renderRank, list);
+  const xid = by === 'bot' ? 'rankb' : 'rank';
+  let shown = /** @type {RankJSON[]} */ (xlRows(xid));
+  const fullLen = shown.length;
+  if (rankLimit && shown.length > rankLimit) shown = shown.slice(0, rankLimit);
   $('rk-all').hidden = !(rankLimit && fullLen > rankLimit);
-  $('rk-h-strat').hidden = by === 'bot'; $('rk-h-tf').hidden = by === 'bot';
-  const cols = by === 'bot' ? 10 : 12;
-  $('rank').innerHTML = list.length ? list.map((x, i) => {
+  xlHead(xid, 'rank-head', '<th>#</th>', '<th></th>'); xlBar(xid, 'rank-xl');
+  const ncol = cols.length + 2;
+  // overall performance of every trade in the rows that pass the filters
+  const allTr = /** @type {RankJSON[]} */ (xlRows(xid)).flatMap((x) => x.rows);
+  const ov = rankStats('__all', '', 'All strategies', '', allTr);
+  /** @param {RankJSON} x @param {string} rk @param {string} extra */
+  const row = (x, rk, extra) => {
     const on = rkOpen === x.key;
-    const head = `<tr class="click${on ? ' on' : ''} medal${i + 1}" data-k="${esc(x.key)}" title="Click to see performance"><td class="rk">${i + 1}</td><td>${botTag(x.bot)}</td>
-      ${by === 'bot' ? '' : `<td><b>${esc(x.strategy)}</b>${x.trades < 30 ? '<span class="badge">few trades</span>' : ''}</td><td>${esc(x.tf || '—')}</td>`}
-      <td class="num">${x.trades}</td><td class="num">${(100 * x.win).toFixed(0)}%</td>
-      <td class="num">${x.gl > 0 ? x.pf.toFixed(2) : (x.gp > 0 ? '∞' : '—')}</td><td class="num ${plCls(x.net)}"><b>${money(x.net)}</b></td>
-      <td class="num ${plCls(x.exp)}">${money(x.exp)}</td><td class="num">${money(-x.dd)}</td><td class="when">${x.last ? localTime(x.last) : '—'}</td>
-      <td class="car">${on ? '▾' : '▸'}</td></tr>`;
-    return on ? head + `<tr class="more"><td colspan="${cols}">${rankDetail(x)}</td></tr>` : head;
-  }).join('') : `<tr><td colspan="${cols}" class="empty">No closed trades in this range${min ? ` with ${min}+ trades` : ''}.</td></tr>`;
-  $('rk-note').textContent = `${rows.length} closed trades${fd || td ? ' in the chosen dates' : ''}.`
-    + (hidden ? ` ${hidden} ${by === 'bot' ? 'bot' : 'strategy'}${hidden > 1 ? ' rows' : ' row'} hidden (fewer than ${min} trades).` : '')
-    + ' A row with fewer than 30 trades is not enough to trust.';
-  const open = list.find((x) => x.key === rkOpen);
+    const tds = cols.map((c) => {
+      if (c.key === 'bot') return `<td>${x.key === '__all' ? '<b>All bots</b>' : botTag(x.bot)}</td>`;
+      if (c.key === 'strategy') return `<td><b>${esc(x.strategy)}</b>${x.trades < 30 && x.key !== '__all' ? '<span class="badge">few trades</span>' : ''}</td>`;
+      if (c.key === 'tf') return `<td>${esc(x.tf || '—')}</td>`;
+      if (c.key === 'trades') return `<td class="num">${x.trades}</td>`;
+      if (c.key === 'win') return `<td class="num">${(100 * x.win).toFixed(1)}%</td>`;
+      if (c.key === 'pf') return `<td class="num">${x.gl > 0 ? x.pf.toFixed(2) : (x.gp > 0 ? '∞' : '—')}</td>`;
+      if (c.key === 'net') return `<td class="num ${plCls(x.net)}"><b>${money(x.net)}</b></td>`;
+      if (c.key === 'exp') return `<td class="num ${plCls(x.exp)}">${money(x.exp)}</td>`;
+      if (c.key === 'dd') return `<td class="num">${money(-x.dd)}</td>`;
+      return `<td class="when">${x.last ? localTime(x.last) : '—'}</td>`;
+    }).join('');
+    const head = `<tr class="click${on ? ' on' : ''}${extra}" data-k="${esc(x.key)}" title="Click to see performance"><td class="rk">${rk}</td>${tds}<td class="car">${on ? '▾' : '▸'}</td></tr>`;
+    return on ? head + `<tr class="more"><td colspan="${ncol}">${rankDetail(x)}</td></tr>` : head;
+  };
+  $('rank').innerHTML = (allTr.length ? row(ov, 'All', ' overall') : '')
+    + (shown.length ? shown.map((x, i) => row(x, String(i + 1), ` medal${i + 1}`)).join('')
+      : `<tr><td colspan="${ncol}" class="empty">No closed trades in this range${min ? ` with ${min}+ trades` : ''}.</td></tr>`);
+  $('rk-note').textContent = `${rows.length} closed trades${fd || td ? ' in the chosen dates' : ''}. The first row ("All") is the overall performance of every row below.`
+    + (hidden ? ` ${hidden} ${by === 'bot' ? 'bot' : 'strategy'}${hidden > 1 ? ' rows' : ' row'} hidden (fewer than ${min} trades; set Min trades to All to see them).` : '')
+    + ' Click any column title to sort or filter.';
+  const open = rkOpen === '__all' ? ov : shown.find((x) => x.key === rkOpen);
   if (open) {
     const pts = open.rows.slice().sort((p, q) => p.close_time.localeCompare(q.close_time));
     let cum = 0;
-    lineChart('rk-eq', [{ name: 'Running P/L', color: '#257de0', pts: pts.map((r) => ({ x: new Date(r.close_time).getTime(), y: (cum += r.pl) })) }]);
+    lineChart('rk-eq', [{ name: 'Running P/L', color: '#3D8BFD', pts: pts.map((r) => ({ x: new Date(r.close_time).getTime(), y: (cum += r.pl) })) }]);
   }
 }
 /** Detail panel for one ranked row. @param {RankJSON} x */
@@ -1434,7 +1682,7 @@ function rankDetail(x) {
   <b>Running P/L</b><div class="chart" id="rk-eq"></div>
   <div class="hcharts" style="margin-top:10px">
     <div><b>By market</b><ul class="plain">${Object.entries(byMkt).map(([m, rs]) => `<li>${mkt(m)}: ${part(rs)}</li>`).join('')}</ul></div>
-    ${x.strategy ? '' : `<div><b>By strategy</b><ul class="plain">${Object.entries(byStrat).sort((p, q) => q[1].length - p[1].length).slice(0, 12).map(([m, rs]) => `<li>${esc(m)}: ${part(rs)}</li>`).join('')}</ul></div>`}
+    ${x.strategy && x.key !== '__all' ? '' : `<div><b>By strategy</b><ul class="plain">${Object.entries(byStrat).sort((p, q) => q[1].length - p[1].length).slice(0, 12).map(([m, rs]) => `<li>${esc(m)}: ${part(rs)}</li>`).join('')}</ul></div>`}
   </div>
   <b>Last 10 trades</b>
   <div class="scroll"><table><thead><tr><th>Closed</th><th>Market</th><th>Side</th><th class="num">Entry</th><th class="num">Exit</th><th>Why closed</th><th class="num">P/L ($)</th></tr></thead><tbody>
@@ -1728,7 +1976,7 @@ $('dlg-close').addEventListener('click', () => /** @type {HTMLDialogElement} */ 
 $('dlg').addEventListener('click', (ev) => { if (ev.target === $('dlg')) /** @type {HTMLDialogElement} */ ($('dlg')).close(); });
 
 ['f-bot', 'f-tf', 'f-mkt', 'f-strat', 'f-side', 'f-res', 'f-per', 'f-from', 'f-to'].forEach((id) => $(id).addEventListener('change', () => { page = 0; renderClosed(); }));
-['rk-bot', 'rk-by', 'rk-sort', 'rk-min', 'rk-from', 'rk-to'].forEach((id) => $(id).addEventListener('change', () => { rkOpen = ''; renderRank(); }));
+['rk-bot', 'rk-by', 'rk-min', 'rk-from', 'rk-to'].forEach((id) => $(id).addEventListener('change', () => { rkOpen = ''; renderRank(); }));
 $('rk-clear').addEventListener('click', () => { /** @type {HTMLInputElement} */ ($('rk-from')).value = ''; /** @type {HTMLInputElement} */ ($('rk-to')).value = ''; renderRank(); });
 $('rank').addEventListener('click', (ev) => {
   const tr = /** @type {HTMLElement} */ (ev.target).closest('tr.click');

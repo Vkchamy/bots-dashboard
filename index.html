@@ -1536,14 +1536,17 @@ function applyRoute() {
 window.addEventListener('hashchange', applyRoute);
 
 // ───────── Bot charts: our own indicators, drawn with TradingView's open-source Lightweight Charts ─────────
-// Data (written by the Trend Bot on the VM, see chartfeed.py): trend_chart.json + market_chart.json (full, every 30 min or on a trade)
-// and chart_live.json (last 3 candles, every minute). Lines for the RSI·VWAP·Gauss bot are computed here from the candles.
+// Each bot writes its OWN chart files with its own code (one bot, one chart):
+//   Trend Bot: trend_chart.json (full, every 30 min or on a trade, with its trades) + trend_chart_live.json (last 3 candles, every minute)
+//   others:    <prefix>_chart.json (full, hourly) + <prefix>_chart_live.json (last 3 candles, every minute), lines worked out by the bot itself
 /** @typedef {{t: number[], o: number[], h: number[], l: number[], c: number[], v?: number[], forming: boolean, lines?: Object<string, number[]>, up?: Object<string, number[]>, chop?: number[]}} TfChartJSON */
 /** @typedef {{strategy: string, side: string, open_time: string, close_time: string, entry: number, exit: number, pl: number, reason: string, tf?: string}} ChartTradeJSON */
 /** @typedef {{updated: string, symbol: string, tfs: Object<string, TfChartJSON>, trades: ChartTradeJSON[]}} TrendChartJSON */
-/** @typedef {{updated: string, markets: Object<string, Object<string, TfChartJSON>>}} MarketChartJSON */
-/** @typedef {{updated: string, trend: Object<string, TfChartJSON>, markets: Object<string, Object<string, TfChartJSON>>}} LiveChartJSON */
-/** @typedef {{name: string, label: string, color: string, width: number, upColor?: string, downColor?: string, strategies: string[], scale?: string}} BLine */
+/** @typedef {{updated: string, trend: Object<string, TfChartJSON>}} TrendLiveJSON */
+/** @typedef {{updated: string, prefix: string, markets: Object<string, Object<string, TfChartJSON>>}} BotChartJSON */
+/** chart file prefix per bot @type {Object<string, string>} */
+const BC_PREFIX = { a: 'agents', s: 'strat', p: 'pab', t: 'trend' };
+/** @typedef {{name: string, label: string, color: string, width: number, upColor?: string, downColor?: string, strategies: string[], scale?: string, step?: boolean}} BLine */
 /** Lines per bot. strategies = which strategy filter shows the line ([] = always). @type {Object<string, BLine[]>} */
 const BC_LINES = {
   t: [
@@ -1560,18 +1563,24 @@ const BC_LINES = {
     { name: 'VWAP', label: 'VWAP (17:00 NY)', color: '#E0A526', width: 2, strategies: ['S02'] },
     { name: 'RSI', label: 'RSI 14 (bottom)', color: '#B38CFF', width: 1, strategies: ['S01'], scale: 'rsi' },
   ],
-  p: [], a: [],
+  p: [
+    { name: 'B20H', label: 'BOS-20 high', color: '#3D8BFD', width: 2, strategies: [], step: true },
+    { name: 'B20L', label: 'BOS-20 low', color: '#FF8A3D', width: 2, strategies: [], step: true },
+    { name: 'P5H', label: 'Pivot-5 high', color: '#26C6DA', width: 1, strategies: [], step: true },
+    { name: 'P5L', label: 'Pivot-5 low', color: '#B38CFF', width: 1, strategies: [], step: true },
+  ],
+  a: [],
 };
 const BC_TEXT = {
   t: ['Trend Bot · bot chart', 'Gold candles (mid) with the exact lines the 3 strategies read, CHOP-01 no-trade zones (magenta), entries ▲▼ and exits ● with trade boxes (green profit, red loss).'],
-  s: ['RSI · VWAP · Gaussian · bot chart', 'Candles (mid) with EMA 9, EMA 21, Gaussian 50/14, VWAP and RSI 14, worked out here from the candles (the bot reads bid candles, so lines can differ by half the spread). Entries ▲▼, exits ● and trade boxes.'],
-  p: ['Price Action Bot · bot chart', 'Clean candles (price action only) with the bot\'s entries ▲▼, exits ● and trade boxes (green profit, red loss).'],
+  s: ['RSI · VWAP · Gaussian · bot chart', 'Bid candles with the exact lines this bot reads (EMA 9, EMA 21, Gaussian 50/14, VWAP, RSI 14), worked out by the bot itself. Entries ▲▼, exits ● and trade boxes (green profit, red loss).'],
+  p: ['Price Action Bot · bot chart', 'Bid candles with the levels this bot reads (BOS-20 and Pivot-5 swing highs / lows), worked out by the bot itself. Entries ▲▼, exits ● and trade boxes (green profit, red loss).'],
   a: ['Trade Agent · bot chart', 'Candles with the agent\'s entries ▲▼, exits ● and trade boxes (green profit, red loss). Trades on other timeframes show when you pick their timeframe.'],
 };
 let bcBot = '', bcTf = 'M5', bcStrat = '', bcMkt = 'XAU_USD', bcTimer = 0, bcDrawn = '', bcLabels = false, bcBoxes = true;
 /** @type {Set<string>} */ const bcHidden = new Set();
-/** @type {{trend: TrendChartJSON|null, market: MarketChartJSON|null, live: LiveChartJSON|null, marketAt: number}} */
-const bcFiles = { trend: null, market: null, live: null, marketAt: 0 };
+/** @type {{trend: TrendChartJSON|null, trendLive: TrendLiveJSON|null, bot: Object<string, BotChartJSON|null>, botLive: Object<string, BotChartJSON|null>, botAt: Object<string, number>}} */
+const bcFiles = { trend: null, trendLive: null, bot: {}, botLive: {}, botAt: {} };
 /** Lightweight Charts objects (library global, untyped) @type {Object<string, unknown>|null} */ let bcChart = null;
 let lwcLoading = /** @type {Promise<void>|null} */ (null);
 function loadLwc() {
@@ -1598,11 +1607,15 @@ async function botChartStart() {
   try {
     await loadLwc();
     const id = gistId(), owner = await gistOwner(id);
-    const [live, trend] = await Promise.all([gzJson(owner, id, 'chart_live.json'), bcBot === 't' ? gzJson(owner, id, 'trend_chart.json') : Promise.resolve(bcFiles.trend)]);
-    bcFiles.live = /** @type {LiveChartJSON|null} */ (live);
-    bcFiles.trend = /** @type {TrendChartJSON|null} */ (trend);
-    if (bcBot !== 't' && (!bcFiles.market || Date.now() - bcFiles.marketAt > 5 * 60000)) {
-      bcFiles.market = /** @type {MarketChartJSON|null} */ (await gzJson(owner, id, 'market_chart.json')); bcFiles.marketAt = Date.now();
+    const pre = BC_PREFIX[bcBot] || 'trend';
+    if (bcBot === 't') {
+      const [full, live] = await Promise.all([gzJson(owner, id, 'trend_chart.json'), gzJson(owner, id, 'trend_chart_live.json')]);
+      bcFiles.trend = /** @type {TrendChartJSON|null} */ (full); bcFiles.trendLive = /** @type {TrendLiveJSON|null} */ (live);
+    } else {
+      const needFull = !bcFiles.bot[bcBot] || Date.now() - (bcFiles.botAt[bcBot] || 0) > 10 * 60000;
+      const [full, live] = await Promise.all([needFull ? gzJson(owner, id, `${pre}_chart.json`) : Promise.resolve(bcFiles.bot[bcBot]), gzJson(owner, id, `${pre}_chart_live.json`)]);
+      bcFiles.bot[bcBot] = /** @type {BotChartJSON|null} */ (full); bcFiles.botLive[bcBot] = /** @type {BotChartJSON|null} */ (live);
+      if (needFull) bcFiles.botAt[bcBot] = Date.now();
     }
     drawBotChart();
   } catch (e) { $('bc-note').textContent = `Chart could not load: ${e instanceof Error ? e.message : String(e)}. Retrying in a minute.`; }
@@ -1626,40 +1639,11 @@ function mergeTf(full, live) {
   out.forming = live.forming;
   return out;
 }
-// ---- line maths for the RSI·VWAP·Gauss bot (same formulas as the bot)
-/** @param {number[]} x @param {number} n */ function emaArr(x, n) { const a = 2 / (n + 1); const o = []; let p = NaN; for (const v of x) { p = isNaN(p) ? v : a * v + (1 - a) * p; o.push(p); } return o; }
-/** @param {number[]} x @param {number} n @param {number} sg */
-function gaussArr(x, n, sg) {
-  const w = []; let tot = 0; for (let i = 0; i < n; i++) { const v = Math.exp(-0.5 * Math.pow((i - n / 2) / sg, 2)); w.push(v); tot += v; }
-  return x.map((_, t) => { if (t < n - 1) return NaN; let s = 0; for (let i = 0; i < n; i++) s += w[i] / tot * x[t - i]; return s; });
-}
-/** @param {number[]} c @param {number} n */
-function rsiArr(c, n) {
-  const o = [NaN]; let ag = 0, al = 0;
-  for (let i = 1; i < c.length; i++) {
-    const d = c[i] - c[i - 1], g = Math.max(d, 0), l = Math.max(-d, 0);
-    if (i <= n) { ag += g / n; al += l / n; o.push(i === n ? (al === 0 ? 100 : 100 - 100 / (1 + ag / al)) : NaN); continue; }
-    ag = (ag * (n - 1) + g) / n; al = (al * (n - 1) + l) / n; o.push(al === 0 ? 100 : 100 - 100 / (1 + ag / al));
-  }
-  return o;
-}
-/** VWAP that restarts at 17:00 New York @param {TfChartJSON} d */
-function vwapArr(d) {
-  const day = (/** @type {number} */ t) => new Date((t + 7 * 3600) * 1000).toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
-  let pv = 0, vv = 0, cur = '';
-  return d.t.map((t, i) => {
-    const k = day(t); if (k !== cur) { cur = k; pv = 0; vv = 0; }
-    const v = d.v && d.v[i] > 0 ? d.v[i] : 1, tp = (d.h[i] + d.l[i] + d.c[i]) / 3; pv += tp * v; vv += v; return pv / vv;
-  });
-}
 /** chart data for the current bot / market / timeframe @returns {TfChartJSON|null} */
 function bcSeries() {
-  if (bcBot === 't') return mergeTf(bcFiles.trend ? bcFiles.trend.tfs[bcTf] : undefined, bcFiles.live ? bcFiles.live.trend[bcTf] : undefined);
-  const full = bcFiles.market && bcFiles.market.markets[bcMkt] ? bcFiles.market.markets[bcMkt][bcTf] : undefined;
-  const live = bcFiles.live && bcFiles.live.markets[bcMkt] ? bcFiles.live.markets[bcMkt][bcTf] : undefined;
-  const d = mergeTf(full, live);
-  if (d && bcBot === 's') d.lines = { EMA9: emaArr(d.c, 9), EMA21: emaArr(d.c, 21), GAUSS: gaussArr(d.c, 50, 14), VWAP: vwapArr(d), RSI: rsiArr(d.c, 14) };
-  return d;
+  if (bcBot === 't') return mergeTf(bcFiles.trend ? bcFiles.trend.tfs[bcTf] : undefined, bcFiles.trendLive ? bcFiles.trendLive.trend[bcTf] : undefined);
+  const fb = bcFiles.bot[bcBot], lb = bcFiles.botLive[bcBot];
+  return mergeTf(fb && fb.markets[bcMkt] ? fb.markets[bcMkt][bcTf] : undefined, lb && lb.markets[bcMkt] ? lb.markets[bcMkt][bcTf] : undefined);
 }
 /** trades of the current bot on this market + timeframe @returns {ChartTradeJSON[]} */
 function bcTrades() {
@@ -1679,7 +1663,7 @@ function bcRowTf(r) {
 }
 /** strategy chips, market chips and legend */
 function bcControls() {
-  const mk = bcBot === 't' ? ['XAU_USD'] : Array.from(new Set(['XAU_USD'].concat(allRows.concat(openRows).filter((r) => r.bot === bcBot).map((r) => r.instrument)))).filter((m) => !bcFiles.market || bcFiles.market.markets[m]);
+  const mk = bcBot === 't' ? ['XAU_USD'] : Array.from(new Set(['XAU_USD'].concat(allRows.concat(openRows).filter((r) => r.bot === bcBot).map((r) => r.instrument)))).filter((m) => !bcFiles.bot[bcBot] || (/** @type {BotChartJSON} */ (bcFiles.bot[bcBot])).markets[m]);
   if (!bcMkt || !mk.includes(bcMkt)) {   // start on the market this bot traded most (gold when tied)
     /** @type {Object<string, number>} */ const n = {};
     for (const r of allRows.concat(openRows)) if (r.bot === bcBot) n[r.instrument] = (n[r.instrument] || 0) + 1;
@@ -1701,7 +1685,7 @@ function drawBotChart() {
   const box = $('bchart');
   if (!d || !d.t.length) {
     if (bcChart) { /** @type {{remove: () => void}} */ (/** @type {unknown} */ (bcChart.chart)).remove(); bcChart = null; }
-    box.innerHTML = `<p class="empty" style="padding:16px">No ${bcTf} chart data yet. It appears about 1 minute after the updated Trend Bot (new trend-bots.zip, with chartfeed.py) starts on the VM.</p>`;
+    box.innerHTML = `<p class="empty" style="padding:16px">No ${bcTf} chart data yet for this bot. It appears about 1 minute after this bot's updated version (with botchart.py / chartfeed.py) starts on the VM.</p>`;
     $('bc-note').textContent = ''; return;
   }
   const LWC = /** @type {{createChart: (el: HTMLElement, o: Object<string, unknown>) => {[k: string]: Function}, CrosshairMode: {Normal: number}}} */ (/** @type {unknown} */ (window)['LightweightCharts']);
@@ -1731,7 +1715,7 @@ function drawBotChart() {
   for (const ln of (BC_LINES[bcBot] || [])) {
     const arr = d.lines ? d.lines[ln.name] : undefined;
     if (!arr || bcHidden.has(ln.name) || (bcStrat && ln.strategies.length && !ln.strategies.includes(bcStrat))) continue;
-    const opt = { color: ln.color, lineWidth: ln.width, priceLineVisible: false, lastValueVisible: ln.scale !== 'rsi', crosshairMarkerVisible: false };
+    const opt = { color: ln.color, lineWidth: ln.width, lineType: ln.step ? 1 : 0, priceLineVisible: false, lastValueVisible: ln.scale !== 'rsi', crosshairMarkerVisible: false };
     const s = chart.addLineSeries(ln.scale ? Object.assign({ priceScaleId: ln.scale }, opt) : opt);
     if (ln.scale === 'rsi') {
       chart.priceScale('rsi').applyOptions({ scaleMargins: { top: 0.78, bottom: 0.02 }, visible: false });
@@ -1789,7 +1773,7 @@ function drawBotChart() {
       ...b.exit.map((x) => `<b>EXIT</b> ${esc(x.strategy)} ${x.side} at ${x.exit} → <span class="${plCls(x.pl)}">${money(x.pl)}</span> (${esc(x.reason)})`)].join('<br>') : '';
     $('bc-tip').innerHTML = `${localTime(new Date(d.t[i] * 1000).toISOString())} · O ${d.o[i]} H ${d.h[i]} L ${d.l[i]} C ${d.c[i]}${lv ? '<br>' + lv : ''}${tx ? '<br>' + tx : ''}`;
   });
-  const last = d.t.length - 1, up = bcBot === 't' ? (bcFiles.trend ? bcFiles.trend.updated : '') : (bcFiles.live ? bcFiles.live.updated : '');
+  const last = d.t.length - 1, up = bcBot === 't' ? (bcFiles.trendLive ? bcFiles.trendLive.updated : (bcFiles.trend ? bcFiles.trend.updated : '')) : (bcFiles.botLive[bcBot] ? (/** @type {BotChartJSON} */ (bcFiles.botLive[bcBot])).updated : '');
   $('bc-note').textContent = `${bcMkt.replace('_', '/')} ${bcTf} · updated ${up ? localTime(up) : '—'} · last candle ${localTime(new Date(d.t[last] * 1000).toISOString())}${d.forming ? ' (still forming)' : ''} · ${trades.length} trades of ${bcStrat || 'all strategies'} on this chart.`
     + (bcBot === 't' && bcTf !== 'M5' ? ' Trend Bot trades only on M5 candles with M5 lines, so its trades are shown on M5 only. Switch to M5 to see them.' : '');
 }

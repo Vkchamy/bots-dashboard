@@ -313,7 +313,7 @@
     <a href="#/bot/a" data-r="bot/a">Trade Agent</a>
     <a href="#/bot/s" data-r="bot/s">RSI·VWAP·Gauss</a>
     <a href="#/bot/p" data-r="bot/p">Price Action</a>
-    <a href="#/bot/t" data-r="bot/t">Trend Bot</a>
+    <a href="#/bot/t" data-r="bot/t">Strategy Bot</a>
     <span class="sep" aria-hidden="true"></span>
     <a href="#/strategies" data-r="strategies">Strategies</a>
     <a href="#/trades" data-r="trades">Trades</a>
@@ -387,7 +387,7 @@
         </div>
       </article>
       <article class="bot b4" id="card-t">
-        <div class="top"><span class="dot" id="dot-t" aria-hidden="true"></span><h2><a href="#/bot/t">Trend Bot</a></h2><span class="mode" id="mode-t"></span></div>
+        <div class="top"><span class="dot" id="dot-t" aria-hidden="true"></span><h2><a href="#/bot/t">Strategy Bot</a></h2><span class="mode" id="mode-t"></span></div>
         <div class="sub" id="sub-t">Waiting for data…</div>
         <div class="nums">
           <div><div class="k">Open trades</div><div class="v" id="t-open">–</div></div>
@@ -397,11 +397,13 @@
           <div><div class="k">Balance</div><div class="v" id="t-bal">–</div></div>
           <div><div class="k">Equity now</div><div class="v" id="t-nav">–</div></div>
         </div>
-        <div class="how" role="group" aria-label="How the Trend Bot works">
-          <button type="button" class="main" data-how="trend">How it works</button>
-          <button type="button" data-how="HAT01">HAT-01</button>
-          <button type="button" data-how="MAMA01">MAMA-01</button>
-          <button type="button" data-how="TRE01">TRE-01</button>
+        <div class="how" role="group" aria-label="How the Strategy Bot works">
+          <button type="button" class="main" data-how="sbot">How it works</button>
+          <button type="button" data-how="q_SB">SB</button>
+          <button type="button" data-how="q_OB">OB</button>
+          <button type="button" data-how="q_PB">PB</button>
+          <button type="button" data-how="q_TW">TW</button>
+          <button type="button" data-how="q_SD">SD</button>
         </div>
       </article>
     </div>
@@ -411,7 +413,7 @@
       <p class="hint">All bots. Click a column title to sort or filter like Excel. Click a trade to see its stop, target and every update.</p>
       <div class="xlbar" id="open-xl"></div>
       <div class="fsel" role="group" aria-label="Filter open trades">
-        <label class="oldsel">Bot<select id="o-bot"><option value="">All bots</option><option value="a">Trade Agent</option><option value="s">RSI, VWAP, Gaussian Filter</option><option value="p">Price Action Bot</option><option value="t">Trend Bot</option></select></label>
+        <label class="oldsel">Bot<select id="o-bot"><option value="">All bots</option><option value="a">Trade Agent</option><option value="s">RSI, VWAP, Gaussian Filter</option><option value="p">Price Action Bot</option><option value="t">Strategy Bot</option></select></label>
         <label class="oldsel">Timeframe<select id="o-tf"><option value="">All</option></select></label>
         <label class="oldsel">Market<select id="o-mkt"><option value="">All</option></select></label>
         <label class="oldsel">Strategy<select id="o-strat"><option value="">All</option></select></label>
@@ -433,7 +435,7 @@
       <h2>Performance rank</h2>
       <p class="hint">Every closed trade of all 4 bots, ranked best first. Click a row to see its performance. Results include spread as the broker charged it.</p>
       <div class="fsel" role="group" aria-label="Rank options">
-        <label>Bot<select id="rk-bot"><option value="">All bots</option><option value="a">Trade Agent</option><option value="s">RSI, VWAP, Gaussian Filter</option><option value="p">Price Action Bot</option><option value="t">Trend Bot</option></select></label>
+        <label>Bot<select id="rk-bot"><option value="">All bots</option><option value="a">Trade Agent</option><option value="s">RSI, VWAP, Gaussian Filter</option><option value="p">Price Action Bot</option><option value="t">Strategy Bot</option></select></label>
         <label>Rank<select id="rk-by"><option value="strat">By strategy</option><option value="bot">By bot</option></select></label>
         <label>Min trades<select id="rk-min"><option value="0">All</option><option value="10">10+</option><option value="30" selected>30+</option><option value="100">100+</option></select></label>
         <label>From<input type="date" id="rk-from"></label>
@@ -457,7 +459,7 @@
         <span class="note" id="h-note">Showing the latest trades each bot sends (about 60 per bot).</span>
       </div>
       <div class="fsel" role="group" aria-label="Filter closed trades">
-        <label class="oldsel">Bot<select id="f-bot"><option value="">All bots</option><option value="a">Trade Agent</option><option value="s">RSI, VWAP, Gaussian Filter</option><option value="p">Price Action Bot</option><option value="t">Trend Bot</option></select></label>
+        <label class="oldsel">Bot<select id="f-bot"><option value="">All bots</option><option value="a">Trade Agent</option><option value="s">RSI, VWAP, Gaussian Filter</option><option value="p">Price Action Bot</option><option value="t">Strategy Bot</option></select></label>
         <label class="oldsel">Timeframe<select id="f-tf"><option value="">All</option></select></label>
         <label class="oldsel">Market<select id="f-mkt"><option value="">All</option></select></label>
         <label class="oldsel">Strategy<select id="f-strat"><option value="">All</option></select></label>
@@ -489,7 +491,7 @@
       <section class="panel">
         <h2>Running P/L, closed trades</h2>
         <p class="hint">Total profit or loss after each closed trade, 0.01 lot.</p>
-        <div class="legend-row"><span><i style="background:#257de0"></i>Trade Agent</span><span><i style="background:#f47230"></i>RSI, VWAP, Gaussian Filter</span><span><i style="background:#00b894"></i>Price Action Bot</span><span><i style="background:#8e44ad"></i>Trend Bot</span></div>
+        <div class="legend-row"><span><i style="background:#257de0"></i>Trade Agent</span><span><i style="background:#f47230"></i>RSI, VWAP, Gaussian Filter</span><span><i style="background:#00b894"></i>Price Action Bot</span><span><i style="background:#8e44ad"></i>Strategy Bot</span></div>
         <div class="chart" id="ch-equity"></div>
       </section>
       <section class="panel">
@@ -620,10 +622,10 @@
 
     </div></details>
 
-    <details class="fold" id="fold-trend"><summary>Trend Bot, step by step</summary><div class="foldbody">
-    <h2 class="part">Trend Bot, step by step</h2>
+    <details class="fold" id="fold-trend"><summary>Strategy Bot, step by step</summary><div class="foldbody">
+    <h2 class="part">Strategy Bot, step by step</h2>
     <div id="trend-box">
-      <p class="hint" id="trend-note">Gold M5. All 3 strategies share one OANDA account; the bot sends only the net order.</p>
+      <p class="hint" id="trend-note">5 strategies (SB, OB, PB, TW on gold; SD on EUR/USD) share one OANDA account; the bot sends only the net order.</p>
       <div class="strats" id="trend-strats"></div>
       <section class="panel" style="margin-top:20px">
         <h2>Bot log</h2>
@@ -769,7 +771,7 @@ function dur(ms) {
   if (h) return `${h}h ${String(m % 60).padStart(2, '0')}m`;
   return `${m} min`;
 }
-const BOT_A = 'Trade Agent', BOT_S = 'RSI, VWAP, Gaussian Filter', BOT_P = 'Price Action Bot', BOT_T = 'Trend Bot';
+const BOT_A = 'Trade Agent', BOT_S = 'RSI, VWAP, Gaussian Filter', BOT_P = 'Price Action Bot', BOT_T = 'Strategy Bot';
 const C_T = '#8e44ad';
 const SNAME = { S01: 'EMA 9/21 + RSI 14', S02: 'VWAP + EMA 9', GAU: 'Gaussian 50/14' };
 
@@ -826,12 +828,32 @@ const HOW = {
     <li><b>Break-even</b>: at +1R the stop moves to the entry price.</li>
     <li><b>Trailing</b>: from +1.5R the stop stays 1R behind the best price; it only moves toward profit.</li>
     <li>Stop and target in the same candle count as a stop. Friday 16:45 New York closes everything.</li></ul>` },
-  trend: { title: 'Trend Bot: how it works', lead: '3 trend strategies on gold, 5-minute candles, 1 unit each, one OANDA demo account.', html: `
-    <ol><li>After each 5-minute close the bot checks HAT-01, MAMA-01 and TRE-01 on gold.</li>
-    <li>Each strategy has its own slot (long, short or flat). A new trade needs a fresh signal; an opposite signal reverses the slot.</li>
-    <li>The bot adds the 3 slots and sends OANDA only the net order (tag TREND-BOT). Each strategy's own results are kept by the bot.</li>
-    <li>No stop-loss, no take-profit: the exit rule closes the trade. Everything closes Friday 16:45 New York. No new trades 16:30–18:15 New York.</li></ol>
-    <p>Not backtested yet. Demo only.</p>` },
+  sbot: { title: 'Strategy Bot: how it works', lead: '5 tested strategies, 0.01 lot each (gold 1 oz, EUR/USD 1,000 units), one OANDA demo account (-005). Replaced the Trend Bot on 19 Dec 2026.', html: `
+    <ol><li>Every few seconds the bot reads OANDA prices; once a minute it reads new completed candles (H4 and D1 start at 17:00 New York).</li>
+    <li>Each strategy has its own trade with its own stop, target and time exit. Every trade carries its code: SB, OB, PB, TW or SD.</li>
+    <li>The bot adds the open trades and sends OANDA only the net order. Stops and targets are watched by the bot, not placed at OANDA.</li>
+    <li>No limit on open trades. Nothing is held over a weekend.</li></ol>
+    <p>Backtest (bot's own code on 1-minute bid/ask data, Jan 2023 – Nov 2026): SB +33.1R, OB +26.7R, PB +29.3R, TW +11.1R, SD +36.7R.</p>` },
+  q_SB: { title: 'SB · ICT Silver Bullet (gold)', lead: 'Tue, Wed, Fri only; not NFP Friday. M1 candles.', html: `
+    <ul><li><b>Setup</b>: between 10:00 and 11:00 New York price sweeps the 08:00–10:00 high or low, then within 20 candles closes beyond the latest swing (3 each side) the other way.</li>
+    <li><b>Entry</b>: limit order at the fair value gap of that move (gap at least 0.1 × ATR(14) on M5); cancelled after 15 candles or at 11:00.</li>
+    <li><b>Exit</b>: stop $0.50 beyond the sweep; target 3R; close at 12:00 New York.</li></ul>` },
+  q_OB: { title: 'OB · SMC break of structure + order block (gold)', lead: 'H4 bias and daily EMA 20 must agree. Not NFP Friday.', html: `
+    <ul><li><b>Setup</b>: an M15 candle between 07:00 and 11:45 New York closes beyond the latest M15 swing in the trend direction, and the move has a fair value gap.</li>
+    <li><b>Entry</b>: limit at the order block (last opposite candle before the move); cancelled after 20 M15 candles or if price reaches 2R first.</li>
+    <li><b>Exit</b>: stop beyond the order block + 0.1 × ATR(14); target 2R; close at 16:00 New York.</li></ul>` },
+  q_PB: { title: 'PB · Al Brooks H1 pullback (gold)', lead: 'High 2 / Low 2 in an H1 trend.', html: `
+    <ul><li><b>Trend</b>: EMA 20 above its value 10 candles ago and 14 of the last 20 closes above it (sell = mirror).</li>
+    <li><b>Entry</b>: second attempt (High 2) after a pullback to within 1 ATR of the EMA; strong signal candle; buy stop 1 tick above it for one candle. Signals 03:00–14:00 New York.</li>
+    <li><b>Exit</b>: stop below the signal candle or pullback low; target 3R; close at 16:59 New York.</li></ul>` },
+  q_TW: { title: 'TW · Turtle breakout, weekly (gold)', lead: 'Daily candles. Closes every Friday.', html: `
+    <ul><li><b>Entry</b>: buy stop at the 55-day high, sell stop at the 55-day low (one cancels the other).</li>
+    <li><b>Exit</b>: stop 2 × ATR(20) from entry, then the 10-day low (buy) or high (sell) trails it; everything closes Friday 16:55 New York.</li>
+    <li>Stops are wide (often $100–$200), so compare its results in R, not dollars.</li></ul>` },
+  q_SD: { title: 'SD · Supply & demand on H1 zones (EUR/USD)', lead: 'Fresh H1 zones, M15 rejection entry.', html: `
+    <ul><li><b>Zone</b>: 1–3 small-body H1 candles, then a candle bigger than 2 × ATR(14) that closes beyond them. Fresh until first touch; expires after 50 H1 candles.</li>
+    <li><b>Entry</b>: on the first touch, with the H1 EMA 200 trend, wait up to 8 M15 candles for a rejection candle; enter at the next M15 open.</li>
+    <li><b>Exit</b>: stop beyond the zone + 0.1 × ATR(14, H1); target 3R; close Friday 16:00 New York.</li></ul>` },
   HAT01: { title: 'HAT-01 · Heikin Ashi MA + EMA 210', lead: 'HA MA = SMA 150 of the Heikin Ashi average (open+high+low+close)/4.', html: `
     <ul><li><b>Buy</b>: first closed candle where the HA MA is rising (green), the close is above EMA 210 and above the HA MA.</li>
     <li><b>Sell</b>: HA MA falling (red), close below EMA 210 and below the HA MA.</li>
@@ -885,8 +907,8 @@ async function fileText(g, name) {
 /** @returns {Promise<{a: AgentStatus|null, s: StratStatus|null, p: StratStatus|null, t: StratStatus|null}>} */
 // Files are read from gist.githubusercontent.com (raw), which has no hourly limit.
 // The GitHub API (60 checks an hour per network) is only used once, to learn the gist owner's name.
-const STATUS_FILES = ['status.json', 'strat_status.json', 'pab_status.json', 'trend_status.json'];
-const HISTORY_FILES = ['agents_history.json', 'strat_history.json', 'pab_history.json', 'trend_history.json'];
+const STATUS_FILES = ['status.json', 'strat_status.json', 'pab_status.json', 'sbot_status.json'];
+const HISTORY_FILES = ['agents_history.json', 'strat_history.json', 'pab_history.json', 'sbot_history.json'];
 const HIST_EVERY_MS = 5 * 60 * 1000;
 /** @type {Object<string, {text: string, at: number}>} */ const rawCache = {};
 /** @param {string} id @returns {Promise<string>} */
@@ -938,7 +960,7 @@ async function load(id) {
   const ta = await fileText(g, 'status.json');
   const ts = await fileText(g, 'strat_status.json');
   const tp = await fileText(g, 'pab_status.json');
-  const tt = await fileText(g, 'trend_status.json');
+  const tt = await fileText(g, 'sbot_status.json');
   lastGist = g;
   /** @type {AgentStatus|null} */ let a = null;
   /** @type {StratStatus|null} */ let s = null;
@@ -1052,7 +1074,7 @@ function passFilters(r) {
 /** @type {GistJSON|null} */ let lastGist = null;
 let showAll = true, page = 0;
 const PAGE = 50;
-const HIST_FILES = { a: 'agents_history.json', s: 'strat_history.json', p: 'pab_history.json', t: 'trend_history.json' };
+const HIST_FILES = { a: 'agents_history.json', s: 'strat_history.json', p: 'pab_history.json', t: 'sbot_history.json' };
 /** All closed trades of every bot from the history files. @returns {Promise<{rows: Row[], bots: number, have: string[]}>} */
 async function loadHistory() {
   /** @type {Row[]} */ const rows = []; let bots = 0; /** @type {string[]} */ const have = [];
@@ -1107,7 +1129,7 @@ function render(d) {
   const fa = cardHead('a', a, '');
   const fs = cardHead('s', s, s ? ' · 72 slots, net orders, no slot blocks another' : '');
   const fp = cardHead('p', pb, pb ? ' · 24 slots, net orders, stops kept by the bot' : '');
-  const ft = cardHead('t', tb, tb ? ' · 3 strategies, gold M5, net orders' : '');
+  const ft = cardHead('t', tb, tb ? ' · 5 strategies (SB, OB, PB, TW, SD), net orders' : '');
   const nRun = [fa, fs, fp, ft].filter(Boolean).length;
   $('dot').className = 'dot ' + (nRun ? 'ok' : 'bad');
   $('headline').textContent = nRun === 4 ? 'All 4 bots running' : (nRun ? `${nRun} of 4 bots running` : 'Bots not updating');
@@ -1116,7 +1138,7 @@ function render(d) {
   if (a && !fa) warn.push('Trade Agent: no update for over 15 minutes. On the server: <code>systemctl status trade-agents</code>');
   if (s && !fs) warn.push('RSI, VWAP, Gaussian Filter: no update for over 15 minutes. On the server: <code>systemctl status rsi-vwap-gaussian</code>');
   if (pb && !fp) warn.push('Price Action Bot: no update for over 15 minutes. On the server: <code>systemctl status price-action-bot</code>');
-  if (tb && !ft) warn.push('Trend Bot: no update for over 15 minutes. On the server: <code>systemctl status trend-bots</code>');
+  if (tb && !ft) warn.push('Strategy Bot: no update for over 15 minutes. On the server: <code>pgrep -af sbot.run</code> and <code>tail -20 ~/strategy-bot/sbot.log</code>');
   $('alert').innerHTML = warn.map((w) => `<p class="alert">${w}</p>`).join('');
 
   // ---- bot cards ----
@@ -1157,7 +1179,7 @@ function render(d) {
     side: x.side, open_time: x.open_time, close_time: '', entry: x.entry, exit: 0, stop: x.stop,
     tp: x.target ? `${px(x.target, x.symbol || 'XAU_USD')} (3R)` : '—', pl: x.unrealized, reason: '', updates: x.updates || [] });
   if (tb) for (const x of tb.open_trades) openRows.push({ bot: 't', strategy: x.strategy, tf: x.tf || 'M5', instrument: x.symbol || 'XAU_USD',
-    side: x.side, open_time: x.open_time, close_time: '', entry: x.entry, exit: 0, stop: 0, tp: 'none (exit rule or Friday 16:45 NY)',
+    side: x.side, open_time: x.open_time, close_time: '', entry: x.entry, exit: 0, stop: x.stop || 0, tp: x.target ? px(x.target, x.symbol || 'XAU_USD') : 'none (time exit / trailing stop)',
     pl: x.unrealized, reason: '', updates: x.updates || [] });
   openRows.forEach(splitTf);
   openRows.sort((p, q) => q.open_time.localeCompare(p.open_time));
@@ -1194,7 +1216,7 @@ function render(d) {
   renderCharts(d);
 
   const errs = [...(a ? a.errors.map((e) => 'Trade Agent ' + e) : []), ...(s ? s.errors.map((e) => 'RSI, VWAP, Gaussian ' + e) : []),
-    ...(pb ? pb.errors.map((e) => 'Price Action Bot ' + e) : []), ...(tb ? tb.errors.map((e) => 'Trend Bot ' + e) : [])];
+    ...(pb ? pb.errors.map((e) => 'Price Action Bot ' + e) : []), ...(tb ? tb.errors.map((e) => 'Strategy Bot ' + e) : [])];
   $('err-panel').hidden = !errs.length;
   $('errors').innerHTML = errs.map((e) => `<li>${esc(e)}</li>`).join('');
 }
@@ -1305,7 +1327,7 @@ function renderPab(s) {
 
 /** @param {StratStatus} s */
 function renderTrend(s) {
-  $('trend-note').textContent = `Last candle checked: ${s.last_candle ? localTime(s.last_candle) : '—'}. Gold M5; the 3 strategies share one account and the bot sends only the net order.`;
+  $('trend-note').textContent = `Last check: ${s.last_candle ? localTime(s.last_candle) : '—'}. SB, OB, PB, TW on gold and SD on EUR/USD share one account; the bot sends only the net order.`;
   $('trend-strats').innerHTML = s.strategies.map((x) => `<div class="strat" style="border-left-color:${C_T}"><h3>${esc(x.code)} · ${esc(x.name)}</h3>
     <p><b>Last check:</b> ${esc(x.last_check)}</p>
     <p class="when">Closed trades ${x.trades} · wins ${x.trades ? Math.round(100 * x.wins / x.trades) : 0}% · net <span class="${plCls(x.net)}">${money(x.net)}</span></p></div>`).join('');
@@ -1572,7 +1594,7 @@ const BC_LINES = {
   a: [],
 };
 const BC_TEXT = {
-  t: ['Trend Bot · bot chart', 'Gold candles (mid) with the exact lines the 3 strategies read, CHOP-01 no-trade zones (magenta), entries ▲▼ and exits ● with trade boxes (green profit, red loss).'],
+  t: ['Strategy Bot · bot chart', 'The Strategy Bot does not send chart files yet. Use the Live chart page; its trades are in the tables above.'],
   s: ['RSI · VWAP · Gaussian · bot chart', 'Bid candles with the exact lines this bot reads (EMA 9, EMA 21, Gaussian 50/14, VWAP, RSI 14), worked out by the bot itself. Entries ▲▼, exits ● and trade boxes (green profit, red loss).'],
   p: ['Price Action Bot · bot chart', 'Bid candles with the levels this bot reads (BOS-20 and Pivot-5 swing highs / lows), worked out by the bot itself. Entries ▲▼, exits ● and trade boxes (green profit, red loss).'],
   a: ['Trade Agent · bot chart', 'Candles with the agent\'s entries ▲▼, exits ● and trade boxes (green profit, red loss). Trades on other timeframes show when you pick their timeframe.'],
@@ -1775,7 +1797,7 @@ function drawBotChart() {
   });
   const last = d.t.length - 1, up = bcBot === 't' ? (bcFiles.trendLive ? bcFiles.trendLive.updated : (bcFiles.trend ? bcFiles.trend.updated : '')) : (bcFiles.botLive[bcBot] ? (/** @type {BotChartJSON} */ (bcFiles.botLive[bcBot])).updated : '');
   $('bc-note').textContent = `${bcMkt.replace('_', '/')} ${bcTf} · updated ${up ? localTime(up) : '—'} · last candle ${localTime(new Date(d.t[last] * 1000).toISOString())}${d.forming ? ' (still forming)' : ''} · ${trades.length} trades of ${bcStrat || 'all strategies'} on this chart.`
-    + (bcBot === 't' && bcTf !== 'M5' ? ' Trend Bot trades only on M5 candles with M5 lines, so its trades are shown on M5 only. Switch to M5 to see them.' : '');
+    + '';
 }
 for (const [id, set] of /** @type {[string, (v: string) => void][]} */ ([['bc-tf', (v) => { bcTf = v || 'M5'; }], ['bc-strat', (v) => { bcStrat = v; }], ['bc-mkt', (v) => { bcMkt = v || 'XAU_USD'; }]])) {
   $(id).addEventListener('click', (ev) => {
@@ -1825,7 +1847,7 @@ const LIVE_PRESET = {
   a: { title: 'Trade Agent · live chart', hint: 'Real-time OANDA price, M5, with EMA 9, EMA 21, EMA 50 and RSI 14. The agent checks many setups and markets; switch the market with the buttons.', interval: '5', studies: [EMA(9), EMA(21), EMA(50), 'RSI@tv-basicstudies'] },
   s: { title: 'RSI · VWAP · Gaussian · live chart', hint: 'Real-time OANDA price, M5, with EMA 9, EMA 21, VWAP and RSI 14 — the lines S01 and S02 read. The Gaussian line is the bot\'s own and is shown on its chart further down.', interval: '5', studies: [EMA(9), EMA(21), 'VWAP@tv-basicstudies', 'RSI@tv-basicstudies'] },
   p: { title: 'Price Action Bot · live chart', hint: 'Real-time OANDA price, M15, clean candles (price action only) with daily pivot points for reference.', interval: '15', studies: ['PivotPointsStandard@tv-basicstudies'] },
-  t: { title: 'Trend Bot · live chart', hint: 'Real-time OANDA gold, M5, with EMA 210 (the 200 line), EMA 100 and EMA 5. TRAMA, the Heikin Ashi MA and the MA of MA are custom lines TradingView\'s free chart cannot show; use "Open in TradingView" with your own scripts.', interval: '5', studies: [EMA(210), EMA(100), EMA(5)] },
+  t: { title: 'Strategy Bot · live chart', hint: 'Real-time OANDA gold, M15, with EMA 20 and EMA 200. SB uses M1, OB M15, PB H1 (EMA 20), TW daily, SD EUR/USD H1 (EMA 200); change the timeframe or market on the chart.', interval: '15', studies: [EMA(20), EMA(200)] },
   live: { title: 'Live chart', hint: 'Real-time OANDA price with EMA 9, EMA 21, VWAP and RSI 14. Change the market or timeframe on the chart itself.', interval: '5', studies: [EMA(9), EMA(21), 'VWAP@tv-basicstudies', 'RSI@tv-basicstudies'] },
 };
 /** @param {string} sym */
@@ -1858,7 +1880,7 @@ function renderKpis() {
   /** @type {Object<string, Row[]>} */ const g = {};
   for (const r of all) (g[`${r.bot}|${r.strategy}|${r.tf}`] || (g[`${r.bot}|${r.strategy}|${r.tf}`] = [])).push(r);
   const best = Object.entries(g).filter(([, rs]) => rs.length >= 30).map(([k, rs]) => ({ k, rs, net: rs.reduce((t, r) => t + r.pl, 0) })).sort((p, q) => q.net - p.net)[0];
-  const short = { a: 'Agent', s: 'RVG', p: 'PAB', t: 'Trend' };
+  const short = { a: 'Agent', s: 'RVG', p: 'PAB', t: 'SBot' };
   const tile = (/** @type {string} */ k, /** @type {string} */ v, /** @type {string} */ sub, /** @type {string} */ cls) =>
     `<div class="kpi"><div class="k">${k}</div><div class="v ${cls}">${v}</div><div class="s">${sub}</div></div>`;
   $('kpis').innerHTML = [
@@ -1877,9 +1899,14 @@ function renderKpis() {
  *   date: string, why: string, live?: string}} ResearchJSON */
 /** @type {ResearchJSON[]} */
 const RESEARCH = [
-  { id: 'TRE-01', name: 'TRAMA + EMA 210 + CHOP-01 box', market: 'Gold M5', status: 'live', trades: '—', win: '—', pf: '—', date: '7 Dec', live: 't|TRE01', why: 'Trend Bot. Buy above TRAMA and EMA 210 outside a CHOP-01 box; exit on a close back through either line. Not backtested yet — demo only.' },
-  { id: 'HAT-01', name: 'Heikin Ashi MA + EMA 210', market: 'Gold M5', status: 'live', trades: '—', win: '—', pf: '—', date: '6 Dec', live: 't|HAT01', why: 'Trend Bot. HA MA (SMA 150) rising, close above EMA 210 and the HA MA; exit when any condition breaks. Not backtested yet — demo only.' },
-  { id: 'MAMA-01', name: 'MA of MA + EMA 210', market: 'Gold M5', status: 'live', trades: '—', win: '—', pf: '—', date: '6 Dec', live: 't|MAMA01', why: 'Trend Bot. MA of MA (EMA 20 of EMA 20) rising, close above EMA 210 and the line. Trades very often, so spread matters. Not backtested yet — demo only.' },
+  { id: 'SB', name: 'ICT Silver Bullet (Tue/Wed/Fri, no NFP)', market: 'Gold M1', status: 'live', trades: '89', win: '50.6', pf: '1.81', date: '19 Dec', live: 't|SB', why: 'Strategy Bot. Backtest 2023–26 +33.1R; settings chosen on 2023–24, held on 2025–26.' },
+  { id: 'OB', name: 'SMC BOS + order block, H4 + daily EMA 20 trend', market: 'Gold M15', status: 'live', trades: '125', win: '45.6', pf: '1.45', date: '19 Dec', live: 't|OB', why: 'Strategy Bot. Backtest 2023–26 +26.7R; profit mostly from sells.' },
+  { id: 'PB', name: 'Al Brooks H1 pullback (High 2 / Low 2)', market: 'Gold H1', status: 'live', trades: '204', win: '39.7', pf: '1.36', date: '19 Dec', live: 't|PB', why: 'Strategy Bot. Backtest 2023–26 +29.3R; weakest on 2025–26 data, watch closely.' },
+  { id: 'TW', name: 'Turtle 55/10 breakout, weekly close', market: 'Gold D1', status: 'live', trades: '69', win: '59.4', pf: '1.64', date: '19 Dec', live: 't|TW', why: 'Strategy Bot. Backtest 2023–26 +11.1R; wide stops, judge in R.' },
+  { id: 'SD', name: 'Supply & demand H1 zones, M15 rejection', market: 'EUR/USD H1', status: 'live', trades: '154', win: '37.0', pf: '1.39', date: '19 Dec', live: 't|SD', why: 'Strategy Bot. Backtest 2023–26 +36.7R; EUR/USD only (gold failed).' },
+  { id: 'TRE-01', name: 'TRAMA + EMA 210 + CHOP-01 box', market: 'Gold M5', status: 'drop', trades: '—', win: '—', pf: '—', date: '7 Dec', why: 'Trend Bot model. Replaced on 19 Dec 2026 by the Strategy Bot: live demo PF 0.53, 19% wins.' },
+  { id: 'HAT-01', name: 'Heikin Ashi MA + EMA 210', market: 'Gold M5', status: 'drop', trades: '—', win: '—', pf: '—', date: '6 Dec', why: 'Trend Bot model. Replaced on 19 Dec 2026 by the Strategy Bot: live demo PF 0.53, 19% wins.' },
+  { id: 'MAMA-01', name: 'MA of MA + EMA 210', market: 'Gold M5', status: 'drop', trades: '—', win: '—', pf: '—', date: '6 Dec', why: 'Trend Bot model. Replaced on 19 Dec 2026 by the Strategy Bot: live demo PF 0.53, 19% wins.' },
   { id: 'RVG', name: 'RSI · VWAP · Gaussian (S01, S02, GAU)', market: '8 markets, M5/M15/H1', status: 'live', trades: '—', win: '—', pf: '0.76 (R, 2018–26)', date: '2 Dec', live: 's|', why: 'Bot 2 on OANDA. Walk-forward test 2018–26 of the current rules lost (PF 0.76). Filters (FS-01, RM-01) did not beat random skipping. Proposed v3 (OPT-01) is waiting for your decision.' },
   { id: 'PAB', name: 'Price Action Bot', market: 'Gold + FX', status: 'live', trades: '—', win: '—', pf: '—', date: '2 Dec', live: 'p|', why: 'Bot 3 on OANDA (rules: PAB-BOT). Based on PAB-01 ideas, which did not pass the 2008–26 test. Demo only.' },
   { id: 'AGENTS', name: 'Trade Agent (scanner · checker · decider)', market: 'Gold + FX', status: 'live', trades: '—', win: '—', pf: '—', date: '23 Nov', live: 'a|', why: 'First live demo system: 79 setups + 12 combos, own stop ladder, max 7 trades. Demo only.' },
@@ -2048,7 +2075,7 @@ function rankDetail(x) {
     <td class="num">${px(r.exit, r.instrument)}</td><td>${esc(r.reason || '—')}</td><td class="num ${plCls(r.pl)}">${r.pl.toFixed(2)}</td></tr>`).join('')}</tbody></table></div>`;
 }
 
-const BOT_SHORT = { a: 'Agent', s: 'RVG', p: 'PAB', t: 'Trend' };
+const BOT_SHORT = { a: 'Agent', s: 'RVG', p: 'PAB', t: 'SBot' };
 /** P/L per bot and per bot · strategy for the rows in the list. @param {Row[]} rows */
 function renderHistCharts(rows) {
   /** @type {Object<string, GroupJSON>} */ const byBot = {};

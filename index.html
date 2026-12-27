@@ -365,6 +365,14 @@
   .hrow .more-btn { margin: 0; border: 0; padding: 2px 4px; font-size: .82rem; }
   .hrow + .hint { margin-top: 0; }
   #pg-lead:empty { display: none; }
+
+  .fp-stages { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 12px 0; }
+  .fp-stage { background: var(--sheet); border: 1px solid var(--rule); border-radius: 10px; padding: 14px; }
+  .fp-stage.now { border-color: var(--muted); }
+  .fp-stage h3 { margin: 0 0 4px; font-size: 1rem; } .fp-stage p { margin: 6px 0 0; color: var(--muted); font-size: .86rem; }
+  .fp-bar { height: 8px; border-radius: 4px; background: var(--rule); overflow: hidden; margin-top: 10px; } .fp-bar i { display: block; height: 100%; background: #2BB673; }
+  .fp-kpis { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; }
+  @media (max-width: 1000px) { .fp-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } .fp-stages { grid-template-columns: minmax(0, 1fr); } }
 </style>
 </head>
 <body>
@@ -381,6 +389,7 @@
     <a href="#/trades" data-r="trades">Trades</a>
     <a href="#/archive" data-r="archive">Archive</a>
     <a href="#/research" data-r="research">Research</a>
+    <a href="#/funding" data-r="funding">FundingPips</a>
     <a href="#/live" data-r="live">Live chart</a>
   </nav>
   <span class="clock" id="clock"></span>
@@ -501,6 +510,20 @@
     </section>
     <div class="seg" id="tr-view" role="group" aria-label="Which trades to show"><button type="button" data-v="" class="on">Open and closed</button><button type="button" data-v="open">Open only</button><button type="button" data-v="closed">Closed only</button></div>
 
+    <div id="funding" hidden>
+      <div class="seg" id="fp-lot" role="group" aria-label="Trade size to show"><button type="button" data-v="1" class="on">0.01 lot</button><button type="button" data-v="2">0.02</button><button type="button" data-v="3">0.03</button><button type="button" data-v="5">0.05</button></div>
+      <div class="fp-stages" id="fp-stages"></div>
+      <div class="kpis fp-kpis" id="fp-kpis"></div>
+      <section class="panel"><h2>Rules check</h2>
+        <p class="hint">FundingPips 2 Step Standard, $10,000, 5% daily loss option. Limits checked 27 Dec 2026 on review sites, not on FundingPips itself. Confirm them before you pay. Money rules use closed trades plus today's open P/L, so a deep fall inside a trade can be missed.</p>
+        <div class="scroll"><table><thead><tr><th>Rule</th><th>Limit</th><th>Now</th><th>Result</th></tr></thead><tbody id="fp-rules"></tbody></table></div></section>
+      <section class="panel"><h2>Payouts, if funded</h2>
+        <p class="hint">Every 14 days, 80% to you, only when the profit is $100 or more. After each payout the account goes back to $10,000. This is an estimate, not real money.</p>
+        <div class="scroll"><table><thead><tr><th>Date</th><th class="num">Profit</th><th class="num">Your 80%</th></tr></thead><tbody id="fp-pay"></tbody></table></div></section>
+      <section class="panel"><h2>What the backtest says</h2>
+        <p class="hint">The bot's own trades on 1-minute gold prices, open losses counted. A new challenge was started every week. Past results do not promise future results.</p>
+        <div class="scroll"><table><thead><tr><th>Challenges started</th><th class="num">Lot</th><th class="num">Passed %</th><th class="num">Failed %</th><th class="num">Not finished %</th><th class="num">Usual time to pass (months)</th><th class="num">Your 80% per month</th><th class="num">Worst day</th></tr></thead><tbody id="fp-back"></tbody></table></div></section>
+    </div>
     <section class="panel" id="open-panel">
       <h2>Open trades</h2>
       <p class="hint">All bots. Click a column title to sort or filter like Excel. Click a trade to see its stop, target and every update.</p>
@@ -1248,6 +1271,7 @@ async function applyMode() {
   histHave = h.have;
   renderRank();
   renderKpis();
+  if (route.name === 'funding') renderFunding();
   renderInsight();
   if (route.name === 'research') renderResearch();
   if (showAll) {
@@ -1643,6 +1667,7 @@ const PAGE_TEXT = {
   trades: ['Trades', 'All open and closed trades of every bot, with filters.'],
   research: ['Research', 'Every model we tested before going live, and why it was kept or dropped.'],
   archive: ['Archive', 'Closed trades of the stopped bots (Trade Agent, RSI·VWAP·Gauss, Price Action Bot). Kept as they were; nothing deleted.'],
+  funding: ['FundingPips check', 'Would the TOP4 Bot pass a $10,000 FundingPips challenge? Approximate, worked out from its demo trades.'],
   live: ['Live chart', 'Real-time market chart, updated tick by tick.'],
 };
 /** @returns {RouteJSON} */
@@ -1650,20 +1675,21 @@ function parseRoute() {
   const h = location.hash.replace(/^#\/?/, '');
   const m = h.match(/^bot\/([aspt])$/);
   if (m) return { name: 'bot', bot: m[1] };
-  return { name: ['strategies', 'trades', 'research', 'live', 'archive'].includes(h) ? h : 'home', bot: '' };
+  return { name: ['strategies', 'trades', 'research', 'live', 'archive', 'funding'].includes(h) ? h : 'home', bot: '' };
 }
 let trView = '';
 /** Show only the blocks of this page, in page order. */
 function applyRoute() {
   route = parseRoute();
   const board = $('board'), foot = /** @type {HTMLElement} */ (board.querySelector('footer'));
-  const blocks = ['pagehead', 'kpis', 'cards', 'insight', 'slots-panel', 'sides-panel', 'tr-view', 'fold-kpi', 'open-panel', 'rank-panel', 'fold-closed', 'research', 'archive', 'live-panel', 'bchart-panel', ...Object.values(BOT_FOLD)];
+  const blocks = ['pagehead', 'kpis', 'cards', 'insight', 'slots-panel', 'sides-panel', 'tr-view', 'fold-kpi', 'open-panel', 'rank-panel', 'fold-closed', 'research', 'archive', 'funding', 'live-panel', 'bchart-panel', ...Object.values(BOT_FOLD)];
   /** @type {string[]} */ let show;
   if (route.name === 'bot') show = ['pagehead', 'cards', 'insight', 'slots-panel', 'sides-panel', 'live-panel', BOT_FOLD[/** @type {'a'|'s'|'p'|'t'} */ (route.bot)], 'open-panel', 'rank-panel', 'fold-closed'];
   else if (route.name === 'strategies') show = ['pagehead', 'rank-panel'];
   else if (route.name === 'trades') show = ['pagehead', 'tr-view', ...(trView === 'closed' ? [] : ['open-panel']), ...(trView === 'open' ? [] : ['fold-closed'])];
   else if (route.name === 'research') show = ['pagehead', 'research'];
   else if (route.name === 'archive') show = ['pagehead', 'archive'];
+  else if (route.name === 'funding') show = ['pagehead', 'funding'];
   else if (route.name === 'live') show = ['pagehead', 'live-panel'];
   else show = ['pagehead', 'kpis', 'cards', 'insight', 'sides-panel', 'open-panel', 'rank-panel'];
   for (const id of blocks) $(id).hidden = !show.includes(id);
@@ -1683,7 +1709,7 @@ function applyRoute() {
   const names = { a: BOT_A, s: BOT_S, p: BOT_P, t: BOT_T };
   const txt = route.name === 'bot'
     ? [names[/** @type {'a'|'s'|'p'|'t'} */ (route.bot)], '']
-    : PAGE_TEXT[/** @type {'home'|'strategies'|'trades'|'research'|'archive'} */ (route.name)];
+    : PAGE_TEXT[/** @type {'home'|'strategies'|'trades'|'research'|'archive'|'funding'} */ (route.name)];
   $('pg-title').textContent = txt[0]; $('pg-lead').textContent = txt[1];
   document.title = `${txt[0]} · AK TRADING`;
   for (const a of document.querySelectorAll('#topnav a')) a.classList.toggle('on', a.getAttribute('data-r') === (route.name === 'bot' ? 'bot/' + route.bot : route.name));
@@ -1691,6 +1717,7 @@ function applyRoute() {
   if (lastData) { renderInsight(); renderOpen(); renderRank(); renderClosed(); renderCharts(lastData); }
   if (route.name === 'research') renderResearch();
   if (route.name === 'archive') renderArchive();
+  if (route.name === 'funding') renderFunding();
   if (route.name === 'live' || route.name === 'bot') liveChart(liveSym);
   if (route.name !== 'bot' && $('bchart-panel').classList.contains('bc-max')) bcFull(false);
   if (route.name === 'bot') { if (bcBot !== route.bot) { bcBot = route.bot; bcStrat = ''; bcMkt = ''; bcDrawn = ''; } botChartStart(); } else botChartStop();
@@ -2128,6 +2155,87 @@ $('tr-view').addEventListener('click', (ev) => {
   trView = b.dataset.v || ''; $('tr-view').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); applyRoute();
 });
 $('navbtn').addEventListener('click', () => { const on = $('topnav').classList.toggle('open'); $('navbtn').setAttribute('aria-expanded', String(on)); });
+
+// ───────── FundingPips check (2 Step Standard, $10,000) ─────────
+/** @typedef {{name: string, target: number, start: string, end: string, profit: number, days: number, state: 'wait'|'now'|'passed'|'failed', why: string}} StageJSON */
+/** @typedef {{date: string, profit: number, share: number}} PayoutJSON */
+/** @typedef {{stages: StageJSON[], at: number, dayLoss: number, open: number, payouts: PayoutJSON[]}} ChallengeJSON */
+/** @typedef {{period: string, lot: number, passed: number, failed: number, running: number, months: number, month: number, day: number}} FpBackJSON */
+const FP = { size: 10000, daily: 500, max: 1000, minDays: 3, split: 0.8, cycle: 14, minPay: 100 };
+/** @type {FpBackJSON[]} */ const FP_BACK = [{"period": "2008-2022", "lot": 0.01, "passed": 100.0, "failed": 0.0, "running": 0.0, "months": 131.6, "month": 7.1, "day": 90}, {"period": "2008-2022", "lot": 0.02, "passed": 100.0, "failed": 0.0, "running": 0.0, "months": 50.0, "month": 14.2, "day": 179}, {"period": "2008-2022", "lot": 0.03, "passed": 89.9, "failed": 10.1, "running": 0.0, "months": 46.5, "month": 21.2, "day": 269}, {"period": "2008-2022", "lot": 0.05, "passed": 68.3, "failed": 31.7, "running": 0.0, "months": 32.9, "month": 35.4, "day": 448}, {"period": "2023-2026", "lot": 0.01, "passed": 86.4, "failed": 0.0, "running": 13.6, "months": 16.9, "month": 75.6, "day": 226}, {"period": "2023-2026", "lot": 0.02, "passed": 95.5, "failed": 0.0, "running": 4.5, "months": 9.3, "month": 151.2, "day": 452}, {"period": "2023-2026", "lot": 0.03, "passed": 78.3, "failed": 20.7, "running": 1.0, "months": 7.7, "month": 226.8, "day": 678}, {"period": "2023-2026", "lot": 0.05, "passed": 27.3, "failed": 71.7, "running": 1.0, "months": 2.0, "month": 378.0, "day": 1130}];
+let fpLot = 1;
+/** FundingPips day (starts 00:00 UTC+3). @param {string|number} t @returns {string} */
+const fpDay = (t) => new Date(new Date(t).getTime() + 3 * 3600000).toISOString().slice(0, 10);
+/** Walk the closed trades through Phase 1, Phase 2 and the funded account. @param {Row[]} rows @param {number} open @param {number} k @returns {ChallengeJSON} */
+function runChallenge(rows, open, k) {
+  /** @type {StageJSON[]} */ const st = [['Phase 1', 800], ['Phase 2', 500], ['Funded account', 0]].map(([name, target], i) =>
+    ({ name: String(name), target: Number(target), start: '', end: '', profit: 0, days: 0, state: i ? 'wait' : 'now', why: '' }));
+  /** @type {PayoutJSON[]} */ const payouts = [];
+  let at = 0, day = '', dayStart = 0, payAt = 0, from = 0;
+  /** @type {Set<string>} */ let days = new Set();
+  /** @param {string} why @param {string} when */ const fail = (why, when) => { st[at].state = 'failed'; st[at].why = why; st[at].end = when; };
+  for (const r of rows.slice().sort((p, q) => p.close_time.localeCompare(q.close_time))) {
+    if (st[at].state === 'failed') break;
+    const s = st[at], ct = new Date(r.close_time).getTime(), ot = new Date(r.open_time).getTime();
+    if (ot < from) continue;                                   // opened before this stage began
+    if (!s.start) { s.start = r.open_time; payAt = ot + FP.cycle * 86400000; }
+    while (at === 2 && ct >= payAt) {
+      if (s.profit >= FP.minPay) { payouts.push({ date: new Date(payAt).toISOString(), profit: s.profit, share: s.profit * FP.split }); s.profit = 0; dayStart = 0; }
+      payAt += FP.cycle * 86400000;
+    }
+    if (fpDay(r.close_time) !== day) { day = fpDay(r.close_time); dayStart = s.profit; }
+    days.add(fpDay(r.open_time)); s.days = days.size; s.profit += r.pl * k;
+    if (s.profit <= -FP.max) fail('max loss reached', r.close_time);
+    else if (dayStart - s.profit >= FP.daily) fail('daily loss reached', r.close_time);
+    else if (s.target && s.profit >= s.target && s.days >= FP.minDays) { s.state = 'passed'; s.end = r.close_time; at += 1; st[at].state = 'now'; from = ct; day = ''; dayStart = 0; days = new Set(); }
+  }
+  const s = st[at], op = open * k, base = day === fpDay(Date.now()) ? dayStart : s.profit;
+  const dayLoss = Math.max(0, base - s.profit - op);
+  if (s.state === 'now' && s.start) { if (s.profit + op <= -FP.max) fail('max loss reached', new Date().toISOString()); else if (dayLoss >= FP.daily) fail('daily loss reached', new Date().toISOString()); }
+  return { stages: st, at, dayLoss, open: op, payouts };
+}
+function renderFunding() {
+  const rows = allRows.filter((r) => r.bot === 's'), open = openRows.filter((r) => r.bot === 's').reduce((t, r) => t + r.pl, 0);
+  const c = runChallenge(rows, open, fpLot), s = c.stages[c.at], lot = fpLot / 100, failed = s.state === 'failed';
+  const back = /** @type {FpBackJSON} */ (FP_BACK.find((b) => b.lot === lot && b.period === '2023-2026'));
+  const dt = (/** @type {string} */ x) => new Date(x).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  $('fp-stages').innerHTML = c.stages.map((x) => {
+    const w = x.target ? Math.max(0, Math.min(100, 100 * x.profit / x.target)) : 0;
+    const txt = x.state === 'passed' ? `Passed on ${dt(x.end)}` : x.state === 'failed' ? `Failed on ${dt(x.end)}: ${x.why}` : x.state === 'wait' ? 'Not started' : x.start ? `Running since ${dt(x.start)}` : 'Waiting for the first closed trade';
+    return `<div class="fp-stage ${x.state === 'now' ? 'now' : ''}"><h3>${x.name}</h3><b class="${x.state === 'passed' ? 'pos' : x.state === 'failed' ? 'neg' : ''}">${txt}</b>${x.target ? `<div class="fp-bar"><i style="width:${x.state === 'passed' ? 100 : w}%"></i></div><p>${money(x.profit)} of $${x.target}</p>` : `<p>You keep 80% of the profit</p>`}</div>`;
+  }).join('');
+  const start = s.start ? new Date(s.start).getTime() : 0, span = start ? (Date.now() - start) / 86400000 : 0, enough = rows.length >= MIN_TRADES && span >= 14;
+  const pace = enough ? s.profit / span : 0;
+  const eta = failed ? ['Stopped', 'a new challenge would be needed'] : c.at === 2 ? ['Funded', 'both phases passed'] : !enough ? [`~${back.months} months`, `backtest, both phases, if it passes`]
+    : pace > 0 ? [dt(new Date(Date.now() + (s.target - s.profit) / pace * 86400000).toISOString()), `${s.name} only, at the pace so far`] : ['Not on track', 'no profit in this phase yet'];
+  const paid = c.payouts.reduce((t, p) => t + p.share, 0), room = FP.max + s.profit + c.open;
+  const tile = (/** @type {string} */ k, /** @type {string} */ v, /** @type {string} */ sub, /** @type {string} */ cls) => `<div class="kpi"><div class="k">${k}</div><div class="v ${cls}">${v}</div><div class="s">${sub}</div></div>`;
+  $('fp-kpis').innerHTML = tile('Profit in this stage', money(s.profit), s.target ? `Target: $${s.target}` : 'No target', plCls(s.profit))
+    + tile('Room left today', money(Math.max(0, FP.daily - c.dayLoss)), 'before the $500 daily limit', '') + tile('Room left in total', money(Math.max(0, room)), 'before the $1,000 max loss', '')
+    + tile('Likely pass date', eta[0], eta[1], '') + tile('Your payouts so far', money(paid), c.at === 2 ? `Payouts: ${c.payouts.length}` : 'starts after Phase 2', plCls(paid));
+  const last = rows.reduce((m, r) => Math.max(m, new Date(r.close_time).getTime()), 0), idle = last ? Math.floor((Date.now() - last) / 86400000) : 0;
+  const worst = rows.reduce((m, r) => Math.min(m, r.pl * fpLot), 0), hit = (/** @type {string} */ w) => failed && s.why === w;
+  /** @type {[string, string, string, string, string][]} */ const rules = [
+    ['Profit target', s.target ? `$${s.target}` : 'None', money(s.profit), s.target ? 'In progress' : 'Passed', s.target ? '' : 'pos'],
+    ['Daily loss', '$500 (5%), open losses count', `${money(c.dayLoss)} today`, hit('daily loss reached') ? 'Broken' : 'OK', hit('daily loss reached') ? 'neg' : 'pos'],
+    ['Max loss', '$1,000 (10%), never moves', `${money(room)} left`, hit('max loss reached') ? 'Broken' : 'OK', hit('max loss reached') ? 'neg' : 'pos'],
+    ['Trading days', s.target ? '3 in each phase' : 'None', String(s.days), !s.target || s.days >= FP.minDays ? 'OK' : 'In progress', !s.target || s.days >= FP.minDays ? 'pos' : ''],
+    ['Stay active', 'A trade every 30 days', last ? `Days since last trade: ${idle}` : 'No trades yet', !last ? 'Waiting' : idle < 30 ? 'OK' : 'Broken', !last ? '' : idle < 30 ? 'pos' : 'neg'],
+    ['Risk per trade', 'About 1% ($100), a guideline', worst ? `Biggest loss ${money(worst)}` : 'No losses yet', worst < -100 ? 'Above guideline' : 'OK', worst < -100 ? 'neg' : 'pos'],
+    ['Overnight and weekend', 'Challenge: allowed. Funded: closed daily without the Swing add-on', 'Bot holds overnight', 'Needs Swing add-on when funded', 'neg'],
+    ['News', 'Challenge: allowed. Funded: profit within 5 minutes of big news may be removed', 'Bot has no news filter', 'Check when funded', ''],
+    ['Bot use', 'Only your own bot, with proof (source code)', 'You have the source code', 'Ask FundingPips first', ''],
+    ['Server (VPS)', 'Sources disagree: banned, or allowed with proof', 'Bot runs on Google Cloud', 'Ask FundingPips first', ''],
+    ['Platform', 'FundingPips platforms such as MT5', 'Bot trades on OANDA', 'Not ready: needs an MT5 version', 'neg'],
+  ];
+  $('fp-rules').innerHTML = rules.map(([a, b, n, r, cls]) => `<tr><td><b>${a}</b></td><td>${b}</td><td>${n}</td><td class="${cls}">${r}</td></tr>`).join('');
+  $('fp-pay').innerHTML = c.payouts.slice().reverse().map((p) => `<tr><td>${dt(p.date)}</td><td class="num">${money(p.profit)}</td><td class="num pos">${money(p.share)}</td></tr>`).join('') || `<tr><td colspan="3">No payout yet. In the 2023-2026 backtest, your 80% at ${lot.toFixed(2)} lot was about $${Math.round(back.month * FP.split)} a month on average, before any breach.</td></tr>`;
+  $('fp-back').innerHTML = FP_BACK.map((b) => `<tr${b.lot === lot ? ' style="font-weight:600"' : ''}><td>${b.period}</td><td class="num">${b.lot.toFixed(2)}</td><td class="num">${b.passed}</td><td class="num ${b.failed ? 'neg' : ''}">${b.failed}</td><td class="num">${b.running}</td><td class="num">${b.months}</td><td class="num">$${Math.round(b.month * FP.split)}</td><td class="num">${money(-b.day)}</td></tr>`).join('');
+}
+$('fp-lot').addEventListener('click', (ev) => {
+  const b = /** @type {HTMLElement} */ (ev.target).closest('button'); if (!b) return;
+  fpLot = Number(b.dataset.v); $('fp-lot').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); renderFunding();
+});
 
 function renderKpis() {
   const today = localDay(new Date().toISOString());

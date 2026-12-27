@@ -306,11 +306,46 @@
   /* live bots: same tile row as the overall header */
   #cards.bots { display: grid; grid-template-columns: minmax(0, 1fr); gap: 26px; margin: 26px 0 28px; }
   .bot.live { background: none; border: 0; border-radius: 0; padding: 0; gap: 10px; min-width: 0; }
-  .kpis, .bot.live .kpis { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .kpis, .bot.live .kpis { grid-template-columns: repeat(7, minmax(0, 1fr)); }
   .bot.live .kpis { margin: 0; }
-  @media (max-width: 1180px) { .kpis, .bot.live .kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-  @media (max-width: 620px) { .kpis, .bot.live .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-  .kpi .v { font-size: clamp(1.02rem, 1.45vw, 1.35rem); }
+  @media (max-width: 1240px) { .kpis, .bot.live .kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); } .kpis .kpi:last-child { grid-column: span 2; } }
+  @media (max-width: 700px) { .kpis, .bot.live .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .kpi .v { font-size: clamp(1.02rem, 1.3vw, 1.22rem); }
+  .insight { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 20px; }
+  .insight.one { grid-template-columns: minmax(0, 1fr); }
+  @media (max-width: 1000px) { .insight { grid-template-columns: minmax(0, 1fr); gap: 0; } }
+  .phead { display: flex; align-items: center; justify-content: space-between; gap: 10px 16px; flex-wrap: wrap; margin-bottom: 12px; }
+  .phead h2 { margin: 0; }
+  .seg { display: inline-flex; border: 1px solid var(--rule); border-radius: 7px; overflow: hidden; background: var(--field); }
+  .seg button { background: none; border: 0; border-left: 1px solid var(--rule); color: var(--muted); padding: 5px 12px; font-size: .86rem; cursor: pointer; }
+  .seg button:first-child { border-left: 0; }
+  .seg button.on { background: var(--rule); color: var(--ink); }
+  .seg button:focus-visible { outline-offset: -3px; }
+  #tr-view { margin: 14px 0 16px; }
+  .calnav { display: flex; align-items: center; gap: 8px; font-size: .92rem; }
+  .calnav button { background: var(--field); border: 1px solid var(--rule); border-radius: 6px; color: var(--ink); width: 30px; height: 28px; cursor: pointer; }
+  .calnav button:disabled { opacity: .35; cursor: default; }
+  .calnav b { min-width: 9.5em; text-align: center; }
+  .cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+  .cal .wd { color: var(--muted); font-size: .76rem; text-align: center; padding-bottom: 2px; }
+  .cal .day { background: var(--field); border: 1px solid transparent; border-radius: 6px; min-height: 50px; padding: 4px 6px; font-size: .74rem; color: var(--muted); overflow: hidden; }
+  .cal .day b { display: block; font-family: "IBM Plex Mono", monospace; font-size: .8rem; font-weight: 600; white-space: nowrap; margin-top: 3px; }
+  .cal .day.up { background: rgba(43,182,115,.16); } .cal .day.up b { color: var(--go); }
+  .cal .day.dn { background: rgba(240,80,60,.16); } .cal .day.dn b { color: var(--stop); }
+  @media (max-width: 700px) { .cal { gap: 3px; } .cal .day { padding: 4px 3px; } .cal .day b { font-size: .68rem; letter-spacing: -.03em; } }
+  .cal .day.now { border-color: var(--gold); }
+  .months { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+  .months button { background: none; border: 1px solid var(--rule); border-radius: 6px; color: var(--muted); padding: 4px 10px; font-size: .84rem; cursor: pointer; }
+  .months button.on { color: var(--ink); border-color: var(--muted); }
+  .alert { background: #A3261A; border: 0; color: #fff; padding: 12px 16px; }
+  .alert b { display: block; } .alert code { color: #fff; font-size: .85em; overflow-wrap: anywhere; }
+  .navbtn { display: none; }
+  @media (max-width: 760px) {
+    .topin { gap: 10px; } .clock { display: none; }
+    .navbtn { display: block; margin-left: auto; background: var(--sheet); border: 1px solid var(--rule); border-radius: 6px; color: var(--ink); padding: 6px 14px; cursor: pointer; }
+    .topnav { display: none; width: 100%; } .topnav.open { display: grid; grid-template-columns: 1fr 1fr; }
+    .topnav .sep { display: none; } .topnav a { padding: 10px 12px; }
+  }
   .bhead { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
   .bhead .dot { width: 10px; height: 10px; }
   .bot .bhead h2 { font-size: 1.15rem; }
@@ -335,6 +370,7 @@
 <body>
 <header class="topbar"><div class="topin">
   <a class="brand" href="#/">AK <b>TRADING</b></a>
+  <button type="button" class="navbtn" id="navbtn" aria-expanded="false" aria-controls="topnav">Menu</button>
   <nav class="topnav" id="topnav" aria-label="Pages">
     <a href="#/" data-r="home">Overview</a>
     <span class="sep" aria-hidden="true"></span>
@@ -384,11 +420,12 @@
           <button type="button" class="more-btn" data-more="more-s" aria-expanded="false" aria-controls="more-s">Details</button>
         </div>
         <div class="kpis">
-          <div class="kpi"><div class="k">Net P/L, all closed</div><div class="v" id="s-net">–</div><div class="s"><span id="s-ntr">0</span> trades</div></div>
-          <div class="kpi"><div class="k">Today, closed</div><div class="v" id="s-today">–</div><div class="s"><span id="s-ntd">0</span> trades today</div></div>
-          <div class="kpi"><div class="k">Open P/L</div><div class="v" id="s-opl">–</div><div class="s"><span id="s-open">–</span> open trades</div></div>
-          <div class="kpi"><div class="k">Win rate</div><div class="v" id="s-win">–</div><div class="s"><span id="s-wins">0</span> wins</div></div>
+          <div class="kpi"><div class="k">Net P/L, all closed</div><div class="v" id="s-net">–</div><div class="s">Trades: <span id="s-ntr">0</span></div></div>
+          <div class="kpi"><div class="k">Today, closed</div><div class="v" id="s-today">–</div><div class="s">Trades: <span id="s-ntd">0</span></div></div>
+          <div class="kpi"><div class="k">Open P/L</div><div class="v" id="s-opl">–</div><div class="s">Open: <span id="s-open">–</span></div></div>
+          <div class="kpi"><div class="k">Win rate</div><div class="v" id="s-win">–</div><div class="s">Wins: <span id="s-wins">0</span></div></div>
           <div class="kpi"><div class="k">Profit factor</div><div class="v" id="s-pf">–</div><div class="s">gross win ÷ gross loss</div></div>
+          <div class="kpi"><div class="k">Max drawdown</div><div class="v" id="s-dd">–</div><div class="s">biggest fall, closed</div></div>
           <div class="kpi"><div class="k">Balance</div><div class="v" id="s-bal">–</div><div class="s">Equity <span id="s-nav">–</span></div></div>
         </div>
         <div class="more" id="more-s" hidden>
@@ -419,11 +456,12 @@
           <button type="button" class="more-btn" data-more="more-t" aria-expanded="false" aria-controls="more-t">Details</button>
         </div>
         <div class="kpis">
-          <div class="kpi"><div class="k">Net P/L, all closed</div><div class="v" id="t-net">–</div><div class="s"><span id="t-ntr">0</span> trades</div></div>
-          <div class="kpi"><div class="k">Today, closed</div><div class="v" id="t-today">–</div><div class="s"><span id="t-ntd">0</span> trades today</div></div>
-          <div class="kpi"><div class="k">Open P/L</div><div class="v" id="t-opl">–</div><div class="s"><span id="t-open">–</span> open trades</div></div>
-          <div class="kpi"><div class="k">Win rate</div><div class="v" id="t-win">–</div><div class="s"><span id="t-wins">0</span> wins</div></div>
+          <div class="kpi"><div class="k">Net P/L, all closed</div><div class="v" id="t-net">–</div><div class="s">Trades: <span id="t-ntr">0</span></div></div>
+          <div class="kpi"><div class="k">Today, closed</div><div class="v" id="t-today">–</div><div class="s">Trades: <span id="t-ntd">0</span></div></div>
+          <div class="kpi"><div class="k">Open P/L</div><div class="v" id="t-opl">–</div><div class="s">Open: <span id="t-open">–</span></div></div>
+          <div class="kpi"><div class="k">Win rate</div><div class="v" id="t-win">–</div><div class="s">Wins: <span id="t-wins">0</span></div></div>
           <div class="kpi"><div class="k">Profit factor</div><div class="v" id="t-pf">–</div><div class="s">gross win ÷ gross loss</div></div>
+          <div class="kpi"><div class="k">Max drawdown</div><div class="v" id="t-dd">–</div><div class="s">biggest fall, closed</div></div>
           <div class="kpi"><div class="k">Balance</div><div class="v" id="t-bal">–</div><div class="s">Equity <span id="t-nav">–</span></div></div>
         </div>
         <div class="more" id="more-t" hidden>
@@ -432,6 +470,36 @@
         </div>
       </article>
     </div>
+
+    <div class="insight" id="insight">
+      <section class="panel">
+        <div class="phead"><h2>Profit and loss</h2>
+          <div class="seg" id="pl-range" role="group" aria-label="Chart period"><button type="button" data-v="7">7 days</button><button type="button" data-v="30" class="on">30 days</button><button type="button" data-v="0">All</button></div></div>
+        <div class="legend-row" id="pl-legend"></div>
+        <div class="chart" id="ch-pl"></div>
+      </section>
+      <section class="panel">
+        <div class="phead"><h2>Calendar</h2>
+          <div class="calnav"><button type="button" id="cal-prev" aria-label="Previous month">‹</button><b id="cal-title"></b><button type="button" id="cal-next" aria-label="Next month">›</button></div></div>
+        <div class="cal" id="cal"></div>
+        <div class="months" id="cal-months"></div>
+      </section>
+    </div>
+    <section class="panel" id="slots-panel">
+      <h2>Strategy results</h2>
+      <p class="hint" id="slots-note"></p>
+      <div class="scroll"><table>
+        <thead><tr><th>Strategy</th><th class="num">Trades</th><th class="num">Win %</th><th class="num">Backtest win %</th><th class="num">Profit factor</th><th class="num">Backtest PF</th><th class="num">Net P/L</th><th class="num">Max drawdown</th><th>Result so far</th></tr></thead>
+        <tbody id="slots"></tbody></table></div>
+    </section>
+    <section class="panel" id="sides-panel">
+      <h2>Buys and sells</h2>
+      <p class="hint">Closed trades, split by side.</p>
+      <div class="scroll"><table>
+        <thead><tr><th>Bot</th><th>Side</th><th class="num">Trades</th><th class="num">Win %</th><th class="num">Profit factor</th><th class="num">Net P/L</th><th class="num">Avg / trade</th></tr></thead>
+        <tbody id="sides"></tbody></table></div>
+    </section>
+    <div class="seg" id="tr-view" role="group" aria-label="Which trades to show"><button type="button" data-v="" class="on">Open and closed</button><button type="button" data-v="open">Open only</button><button type="button" data-v="closed">Closed only</button></div>
 
     <section class="panel" id="open-panel">
       <h2>Open trades</h2>
@@ -1180,6 +1248,7 @@ async function applyMode() {
   histHave = h.have;
   renderRank();
   renderKpis();
+  renderInsight();
   if (route.name === 'research') renderResearch();
   if (showAll) {
     closedRows = allRows.slice();
@@ -1208,9 +1277,9 @@ function render(d) {
   $('facts').innerHTML = `<span>Page checks every ${REFRESH_MS / 1000} s</span><span>Times shown in your time zone and New York</span>`;
   const warn = [];
   if (a && !fa) warn.push('Trade Agent: no update for over 15 minutes. On the server: <code>systemctl status trade-agents</code>');
-  if (s && !fs) warn.push('TOP4 Bot: no update for over 15 minutes. On the server: <code>pgrep -af top4bot.run</code> and <code>tail -20 ~/top4-bot/top4.log</code>');
+  if (s && !fs) warn.push('<b>TOP4 Bot has stopped updating (over 15 minutes)</b>Open trades may not be protected. Check on the server: <code>pgrep -af top4bot.run</code> and <code>tail -20 ~/top4-bot/top4.log</code>');
   if (pb && !fp) warn.push('Price Action Bot: no update for over 15 minutes. On the server: <code>systemctl status price-action-bot</code>');
-  if (tb && !ft) warn.push('Strategy Bot: no update for over 15 minutes. On the server: <code>pgrep -af sbot.run</code> and <code>tail -20 ~/strategy-bot/sbot.log</code>');
+  if (tb && !ft) warn.push('<b>Strategy Bot has stopped updating (over 15 minutes)</b>Open trades may not be protected. Check on the server: <code>pgrep -af sbot.run</code> and <code>tail -20 ~/strategy-bot/sbot.log</code>');
   $('alert').innerHTML = warn.map((w) => `<p class="alert">${w}</p>`).join('');
 
   // ---- bot cards ----
@@ -1583,19 +1652,20 @@ function parseRoute() {
   if (m) return { name: 'bot', bot: m[1] };
   return { name: ['strategies', 'trades', 'research', 'live', 'archive'].includes(h) ? h : 'home', bot: '' };
 }
+let trView = '';
 /** Show only the blocks of this page, in page order. */
 function applyRoute() {
   route = parseRoute();
   const board = $('board'), foot = /** @type {HTMLElement} */ (board.querySelector('footer'));
-  const blocks = ['pagehead', 'kpis', 'cards', 'fold-kpi', 'open-panel', 'rank-panel', 'fold-closed', 'research', 'archive', 'live-panel', 'bchart-panel', ...Object.values(BOT_FOLD)];
+  const blocks = ['pagehead', 'kpis', 'cards', 'insight', 'slots-panel', 'sides-panel', 'tr-view', 'fold-kpi', 'open-panel', 'rank-panel', 'fold-closed', 'research', 'archive', 'live-panel', 'bchart-panel', ...Object.values(BOT_FOLD)];
   /** @type {string[]} */ let show;
-  if (route.name === 'bot') show = ['pagehead', 'cards', 'live-panel', BOT_FOLD[/** @type {'a'|'s'|'p'|'t'} */ (route.bot)], 'open-panel', 'rank-panel', 'fold-closed'];
+  if (route.name === 'bot') show = ['pagehead', 'cards', 'insight', 'slots-panel', 'sides-panel', 'live-panel', BOT_FOLD[/** @type {'a'|'s'|'p'|'t'} */ (route.bot)], 'open-panel', 'rank-panel', 'fold-closed'];
   else if (route.name === 'strategies') show = ['pagehead', 'rank-panel'];
-  else if (route.name === 'trades') show = ['pagehead', 'open-panel', 'fold-closed'];
+  else if (route.name === 'trades') show = ['pagehead', 'tr-view', ...(trView === 'closed' ? [] : ['open-panel']), ...(trView === 'open' ? [] : ['fold-closed'])];
   else if (route.name === 'research') show = ['pagehead', 'research'];
   else if (route.name === 'archive') show = ['pagehead', 'archive'];
   else if (route.name === 'live') show = ['pagehead', 'live-panel'];
-  else show = ['pagehead', 'kpis', 'cards', 'open-panel', 'rank-panel', 'fold-kpi'];
+  else show = ['pagehead', 'kpis', 'cards', 'insight', 'sides-panel', 'open-panel', 'rank-panel'];
   for (const id of blocks) $(id).hidden = !show.includes(id);
   for (const id of show) board.insertBefore($(id), $('err-panel'));
   board.insertBefore($('err-panel'), foot);
@@ -1617,7 +1687,8 @@ function applyRoute() {
   $('pg-title').textContent = txt[0]; $('pg-lead').textContent = txt[1];
   document.title = `${txt[0]} · AK TRADING`;
   for (const a of document.querySelectorAll('#topnav a')) a.classList.toggle('on', a.getAttribute('data-r') === (route.name === 'bot' ? 'bot/' + route.bot : route.name));
-  if (lastData) { renderOpen(); renderRank(); renderClosed(); renderCharts(lastData); }
+  $('topnav').classList.remove('open'); $('navbtn').setAttribute('aria-expanded', 'false');
+  if (lastData) { renderInsight(); renderOpen(); renderRank(); renderClosed(); renderCharts(lastData); }
   if (route.name === 'research') renderResearch();
   if (route.name === 'archive') renderArchive();
   if (route.name === 'live' || route.name === 'bot') liveChart(liveSym);
@@ -1956,6 +2027,108 @@ async function liveChart(sym) {
 $('live-sym').addEventListener('click', (ev) => { const b = /** @type {HTMLElement} */ (ev.target).closest('button'); if (b) liveChart(b.getAttribute('data-s') || liveSym); });
 
 /** Headline numbers for the Overview page. */
+/** Biggest fall of the running closed P/L from its highest point (starts at 0). @param {Row[]} rows @returns {number} */
+function maxDD(rows) {
+  let cum = 0, peak = 0, dd = 0;
+  for (const r of rows.slice().sort((p, q) => p.close_time.localeCompare(q.close_time))) { cum += r.pl; peak = Math.max(peak, cum); dd = Math.max(dd, peak - cum); }
+  return dd;
+}
+/** @typedef {{n: number, win: number, pf: number|null, net: number}} SumJSON */
+/** @param {Row[]} rows @returns {SumJSON} */
+function sumRows(rows) {
+  const w = rows.filter((r) => r.pl > 0), gp = w.reduce((t, r) => t + r.pl, 0), gl = -rows.filter((r) => r.pl <= 0).reduce((t, r) => t + r.pl, 0);
+  return { n: rows.length, win: rows.length ? 100 * w.length / rows.length : 0, pf: gl > 0 ? gp / gl : null, net: gp - gl };
+}
+/** @typedef {{code: string, name: string, win: number, pf: number}} BackJSON */
+/** Backtest numbers of each strategy (project docs FINAL-TOP4-bot-rules, strategy-bot-README, model-log). @type {Object<string, BackJSON[]>} */
+const BACKTEST = {
+  s: [{ code: 'GH1', name: 'Gaussian H1', win: 82.1, pf: 1.61 }, { code: 'GM30', name: 'Gaussian M30', win: 76.2, pf: 1.16 },
+    { code: 'SBO', name: 'Box breakout H1', win: 48.0, pf: 1.21 }, { code: 'GH4', name: 'Gaussian H4', win: 45.3, pf: 1.09 }],
+  t: [{ code: 'SB', name: 'Silver Bullet', win: 50.6, pf: 1.81 }, { code: 'OB', name: 'Order block', win: 45.6, pf: 1.45 },
+    { code: 'PB', name: 'H1 pullback', win: 39.7, pf: 1.36 }, { code: 'TW', name: 'Turtle weekly', win: 59.4, pf: 1.64 }, { code: 'SD', name: 'Supply and demand', win: 37.0, pf: 1.39 }],
+};
+const BACK_NOTE = { s: 'Backtest: the bot\'s own code on gold, 2008 to 1 Dec 2026.', t: 'Backtest: 2023 to Nov 2026.' };
+const MIN_TRADES = 30;
+let plDays = 30, calMonth = localDay(new Date().toISOString()).slice(0, 7);
+/** Closed trades of this page: one bot on its page, both bots elsewhere. */
+const pageRows = () => (route.name === 'bot' ? allRows.filter((r) => r.bot === route.bot) : allRows);
+const pfTxt = (/** @type {number|null} */ x) => (x === null ? '–' : x.toFixed(2));
+
+function renderPl() {
+  const from = plDays ? Date.now() - plDays * 86400000 : 0;
+  const keys = route.name === 'bot' ? [route.bot] : BOT_KEYS;
+  /** @type {LineSeries[]} */ const series = [];
+  $('pl-legend').innerHTML = keys.map((k) => {
+    const rows = allRows.filter((r) => r.bot === k && new Date(r.close_time).getTime() >= from).sort((p, q) => p.close_time.localeCompare(q.close_time));
+    const color = k === 's' ? C_S : C_T; let cum = 0;
+    const pts = rows.map((r) => ({ x: new Date(r.close_time).getTime(), y: (cum += r.pl) }));
+    if (pts.length) series.push({ name: BOT_NAME(k), color, pts: [{ x: plDays ? Math.max(from, pts[0].x - 3600000) : pts[0].x - 3600000, y: 0 }, ...pts] });
+    return `<span><i style="background:${color}"></i>${BOT_NAME(k)} <b class="${plCls(cum)}">${rows.length ? money(cum) : 'no trades'}</b></span>`;
+  }).join('');
+  lineChart('ch-pl', series, window.innerWidth > 1000 ? 310 : 240);
+  $('pl-range').querySelectorAll('button').forEach((b) => b.classList.toggle('on', Number(b.dataset.v) === plDays));
+}
+
+function renderCal() {
+  /** @type {Object<string, {n: number, net: number}>} */ const day = {}, mon = {};
+  for (const r of pageRows()) {
+    const d = localDay(r.close_time);
+    for (const [o, k] of /** @type {[Object<string, {n: number, net: number}>, string][]} */ ([[day, d], [mon, d.slice(0, 7)]])) { const c = o[k] || (o[k] = { n: 0, net: 0 }); c.n += 1; c.net += r.pl; }
+  }
+  const today = localDay(new Date().toISOString()), [y, m] = calMonth.split('-').map(Number);
+  const first = new Date(y, m - 1, 1), count = new Date(y, m, 0).getDate();
+  const label = (/** @type {string} */ k, /** @type {'long'|'short'} */ month) => new Date(Number(k.slice(0, 4)), Number(k.slice(5)) - 1, 1).toLocaleDateString('en-GB', { month, year: 'numeric' });
+  $('cal-title').textContent = label(calMonth, 'long');
+  const whole = (/** @type {number} */ x) => `${x < 0 ? '−' : ''}$${Math.abs(x) < 10 ? Math.abs(x).toFixed(1) : Math.round(Math.abs(x))}`;
+  $('cal').innerHTML = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => `<div class="wd">${d}</div>`).join('')
+    + '<div></div>'.repeat((first.getDay() + 6) % 7)
+    + Array.from({ length: count }, (_, i) => {
+      const k = `${calMonth}-${String(i + 1).padStart(2, '0')}`, c = day[k];
+      return `<div class="day${c ? (c.net > 0 ? ' up' : (c.net < 0 ? ' dn' : '')) : ''}${k === today ? ' now' : ''}"${c ? ` title="${k}: ${money(c.net)}, trades: ${c.n}"` : ''}>${i + 1}${c ? `<b>${whole(c.net)}</b>` : ''}</div>`;
+    }).join('');
+  const keys = Object.keys(mon).sort();
+  $('cal-months').innerHTML = keys.slice(-12).reverse().map((k) => `<button type="button" data-m="${k}" class="${k === calMonth ? 'on' : ''}">${label(k, 'short')} <b class="${plCls(mon[k].net)}">${money(mon[k].net)}</b> · ${mon[k].n} trades</button>`).join('');
+  /** @type {HTMLButtonElement} */ ($('cal-next')).disabled = calMonth >= today.slice(0, 7);
+  /** @type {HTMLButtonElement} */ ($('cal-prev')).disabled = !keys.length || calMonth <= keys[0];
+}
+
+function renderSlots() {
+  const k = /** @type {'s'|'t'} */ (route.bot), code = (/** @type {Row} */ r) => r.strategy.split(' ')[0], rows = pageRows();
+  $('slots-note').textContent = `${BACK_NOTE[k]} Each strategy needs ${MIN_TRADES} closed trades before its result means much.`;
+  const known = BACKTEST[k], extra = Array.from(new Set(rows.map(code))).filter((c) => !known.some((b) => b.code === c));
+  $('slots').innerHTML = [...known, ...extra.map((c) => ({ code: c, name: '', win: NaN, pf: NaN }))].map((b) => {
+    const rs = rows.filter((r) => code(r) === b.code), t = sumRows(rs), pf = t.pf === null ? (t.n ? Infinity : 0) : t.pf;
+    const [txt, cls] = t.n < MIN_TRADES ? [`Too early (${t.n} of ${MIN_TRADES})`, ''] : pf < 1 ? ['Losing', 'neg'] : (pf < b.pf || t.win < b.win - 10) ? ['Below backtest', ''] : Number.isNaN(b.pf) ? ['No backtest', ''] : ['On track', 'pos'];
+    return `<tr><td><b>${esc(b.code)}</b> ${esc(b.name)}</td><td class="num">${t.n}</td><td class="num">${t.n ? t.win.toFixed(1) : '–'}</td><td class="num">${Number.isNaN(b.win) ? '–' : b.win.toFixed(1)}</td>
+      <td class="num">${pfTxt(t.pf)}</td><td class="num">${Number.isNaN(b.pf) ? '–' : b.pf.toFixed(2)}</td><td class="num ${plCls(t.net)}">${t.n ? money(t.net) : '–'}</td><td class="num">${t.n ? money(-maxDD(rs)) : '–'}</td><td class="${cls}">${txt}</td></tr>`;
+  }).join('');
+}
+
+function renderSides() {
+  const keys = route.name === 'bot' ? [route.bot] : BOT_KEYS;
+  $('sides').innerHTML = keys.flatMap((k) => ['buy', 'sell'].map((side) => {
+    const t = sumRows(allRows.filter((r) => r.bot === k && r.side.toLowerCase() === side));
+    return `<tr><td>${botTag(k)}</td><td class="side-${side}">${side === 'buy' ? 'Buy' : 'Sell'}</td><td class="num">${t.n}</td><td class="num">${t.n ? t.win.toFixed(1) : '–'}</td><td class="num">${pfTxt(t.pf)}</td>
+      <td class="num ${plCls(t.net)}">${t.n ? money(t.net) : '–'}</td><td class="num">${t.n ? money(t.net / t.n) : '–'}</td></tr>`;
+  })).join('');
+}
+function renderInsight() {
+  if (route.name !== 'home' && route.name !== 'bot') return;
+  renderPl(); renderCal(); renderSides();
+  if (route.name === 'bot') renderSlots();
+}
+/** @param {number} step */
+function calStep(step) { const [y, m] = calMonth.split('-').map(Number), d = new Date(y, m - 1 + step, 1); calMonth = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; renderCal(); }
+$('cal-prev').addEventListener('click', () => calStep(-1));
+$('cal-next').addEventListener('click', () => calStep(1));
+$('cal-months').addEventListener('click', (ev) => { const b = /** @type {HTMLElement} */ (ev.target).closest('button'); if (b) { calMonth = b.dataset.m || calMonth; renderCal(); } });
+$('pl-range').addEventListener('click', (ev) => { const b = /** @type {HTMLElement} */ (ev.target).closest('button'); if (b) { plDays = Number(b.dataset.v); renderPl(); } });
+$('tr-view').addEventListener('click', (ev) => {
+  const b = /** @type {HTMLElement} */ (ev.target).closest('button'); if (!b) return;
+  trView = b.dataset.v || ''; $('tr-view').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); applyRoute();
+});
+$('navbtn').addEventListener('click', () => { const on = $('topnav').classList.toggle('open'); $('navbtn').setAttribute('aria-expanded', String(on)); });
+
 function renderKpis() {
   const today = localDay(new Date().toISOString());
   const all = allRows, td = all.filter((r) => localDay(r.close_time) === today);
@@ -1971,19 +2144,21 @@ function renderKpis() {
     setMoney(k + '-net', known ? gw - gx : null); setMoney(k + '-today', known ? rt.reduce((t, r) => t + r.pl, 0) : null);
     $(k + '-ntr').textContent = String(rs.length); $(k + '-ntd').textContent = String(rt.length); $(k + '-wins').textContent = String(w.length);
     $(k + '-win').textContent = rs.length ? `${(100 * w.length / rs.length).toFixed(1)}%` : '–';
+    $(k + '-dd').textContent = rs.length ? money(-maxDD(rs)) : '–'; $(k + '-dd').className = 'v ' + (rs.length ? 'neg' : '');
     $(k + '-pf').textContent = gx > 0 ? (gw / gx).toFixed(2) : '–';
   }
   const short = { a: 'Agent', s: 'TOP4', p: 'PAB', t: 'SBot' };
   const tile = (/** @type {string} */ k, /** @type {string} */ v, /** @type {string} */ sub, /** @type {string} */ cls) =>
     `<div class="kpi"><div class="k">${k}</div><div class="v ${cls}">${v}</div><div class="s">${sub}</div></div>`;
   $('kpis').innerHTML = [
-    tile('Net P/L, all closed', money(net), `${all.length} trades, both bots`, plCls(net)),
-    tile('Today, closed', money(tnet), `${td.length} trades today`, plCls(tnet)),
-    tile('Open P/L', money(opl), `${openRows.length} open trades`, plCls(opl)),
-    tile('Win rate', all.length ? `${(100 * wins.length / all.length).toFixed(1)}%` : '—', `${wins.length} wins`, ''),
+    tile('Net P/L, all closed', money(net), `Trades: ${all.length}`, plCls(net)),
+    tile('Today, closed', money(tnet), `Trades: ${td.length}`, plCls(tnet)),
+    tile('Open P/L', money(opl), `Open: ${openRows.length}`, plCls(opl)),
+    tile('Win rate', all.length ? `${(100 * wins.length / all.length).toFixed(1)}%` : '—', `Wins: ${wins.length}`, ''),
     tile('Profit factor', gl > 0 ? (gp / gl).toFixed(2) : '—', 'gross win ÷ gross loss', ''),
-    tile('Best strategy (30+ trades)', best ? `${short[/** @type {'a'|'s'|'p'|'t'} */ (best.rs[0].bot)]} · ${esc(best.rs[0].strategy)} ${esc(best.rs[0].tf || '')}` : '—',
-      best ? `${money(best.net)} · ${best.rs.length} trades` : 'not enough trades yet', ''),
+    tile('Max drawdown', all.length ? money(-maxDD(all)) : '–', 'biggest fall, closed', all.length ? 'neg' : ''),
+    tile('Best strategy', best ? `${short[/** @type {'a'|'s'|'p'|'t'} */ (best.rs[0].bot)]} · ${esc(best.rs[0].strategy)} ${esc(best.rs[0].tf || '')}` : '—',
+      best ? `${money(best.net)} · ${best.rs.length} trades` : 'needs 30+ trades', ''),
   ].join('');
 }
 
@@ -2290,26 +2465,28 @@ function yGrid(svg, tk, y, x0, x1, fmt) {
   svg.appendChild(g);
 }
 
-/** Running P/L, both bots on one $ axis. @param {LineSeries[]} series */
-function lineChart(id, series) {
+/** Running P/L, both bots on one $ axis. @param {string} id @param {LineSeries[]} series @param {number} [h] */
+function lineChart(id, series, h = 240) {
   const all = series.flatMap((s) => s.pts);
-  const f = frame(id, 240, all.length < 2 ? 'Not enough closed trades yet.' : '');
+  const f = frame(id, h, all.length < 2 ? 'Not enough closed trades yet.' : '');
   if (!f.svg) return;
   const svg = f.svg, L = 52, R = f.w - 90, T = 12, B = f.h - 26;
   const xs = all.map((p) => p.x), ys = all.map((p) => p.y).concat([0]);
   const x0 = Math.min(...xs), x1 = Math.max(...xs), tk = ticks(Math.min(...ys), Math.max(...ys), 4);
   const y0 = Math.min(tk[0], ...ys), y1 = Math.max(tk[tk.length - 1], ...ys);
   const X = (/** @type {number} */ v) => sc(v, x0, x1, L, R), Y = (/** @type {number} */ v) => sc(v, y0, y1, B, T);
-  yGrid(svg, tk, Y, L, R, (v) => money(v));
+  yGrid(svg, tk, Y, L, R, (v) => (Number.isInteger(v) ? `${v < 0 ? '−' : ''}$${Math.abs(v)}` : money(v)));
   svg.appendChild(el('line', { class: 'zero', x1: L, x2: R, y1: Y(0), y2: Y(0) }));
   const xt = f.w < 520 ? [x0, x1] : [x0, (x0 + x1) / 2, x1];
-  xt.forEach((d, k) => svg.appendChild(el('text', { x: X(d), y: f.h - 6, 'text-anchor': k === 0 ? 'start' : (k === xt.length - 1 ? 'end' : 'middle'), class: 'ax' }, localTime(new Date(d).toISOString()))));
+  xt.forEach((d, k) => svg.appendChild(el('text', { x: X(d), y: f.h - 6, 'text-anchor': k === 0 ? 'start' : (k === xt.length - 1 ? 'end' : 'middle'), class: 'ax' }, new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }))));
+  /** @type {number[]} */ const labels = [];
   for (const s of series) {
     if (!s.pts.length) continue;
     svg.appendChild(el('path', { d: s.pts.map((p, i) => `${i ? 'L' : 'M'}${X(p.x).toFixed(1)},${Y(p.y).toFixed(1)}`).join(''), fill: 'none', stroke: s.color, 'stroke-width': 2, 'stroke-linejoin': 'round' }));
     const last = s.pts[s.pts.length - 1];
     svg.appendChild(el('circle', { cx: X(last.x), cy: Y(last.y), r: 4, fill: s.color, stroke: '#111821', 'stroke-width': 2 }));
-    svg.appendChild(el('text', { x: X(last.x) + 8, y: Y(last.y) + 4, fill: 'var(--ink)', 'font-size': 12 }, money(last.y)));
+    let ly = Y(last.y) + 4; for (const o of labels) if (Math.abs(o - ly) < 14) ly = o + (ly < o ? -14 : 14); labels.push(ly);
+    svg.appendChild(el('text', { x: X(last.x) + 8, y: ly, fill: 'var(--ink)', 'font-size': 12 }, money(last.y)));
   }
   const cross = el('line', { x1: 0, x2: 0, y1: T, y2: B, stroke: 'var(--ink)', 'stroke-width': 1, opacity: 0 });
   svg.appendChild(cross);

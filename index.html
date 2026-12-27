@@ -303,6 +303,33 @@
   #bchart-panel.bc-max #bchart { flex: 1 1 auto; height: auto !important; min-height: 300px; }
   body.bc-noscroll { overflow: hidden; }
   .bot[data-archived] { display: none !important; }
+  /* live bots: same tile row as the overall header */
+  #cards.bots { display: grid; grid-template-columns: minmax(0, 1fr); gap: 26px; margin: 26px 0 28px; }
+  .bot.live { background: none; border: 0; border-radius: 0; padding: 0; gap: 10px; min-width: 0; }
+  .kpis, .bot.live .kpis { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .bot.live .kpis { margin: 0; }
+  @media (max-width: 1180px) { .kpis, .bot.live .kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (max-width: 620px) { .kpis, .bot.live .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .kpi .v { font-size: clamp(1.02rem, 1.45vw, 1.35rem); }
+  .bhead { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .bhead .dot { width: 10px; height: 10px; }
+  .bot .bhead h2 { font-size: 1.15rem; }
+  .bhead .mode, .bhead .mode.live { background: none; border: 1px solid var(--rule); color: var(--muted); font-weight: 600; font-size: .78rem; padding: 1px 9px; }
+  .bhead .mode.live { color: var(--go); border-color: rgba(43,182,115,.45); }
+  .more-btn { margin-left: auto; background: none; border: 1px solid var(--rule); border-radius: 6px; color: var(--muted); padding: 4px 11px; font-size: .84rem; cursor: pointer; }
+  .more-btn::after { content: ""; display: inline-block; width: 6px; height: 6px; margin-left: 9px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: translateY(-2px) rotate(45deg); }
+  .more-btn[aria-expanded="true"]::after { transform: translateY(1px) rotate(225deg); }
+  .more-btn:hover, .more-btn[aria-expanded="true"] { color: var(--ink); border-color: var(--muted); }
+  .more-btn.plain { margin: 0; padding: 0; border: 0; color: inherit; font: inherit; }
+  .more { background: var(--sheet); border: 1px solid var(--rule); border-radius: 10px; padding: 14px 16px; }
+  .info { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px 20px; margin: 0 0 14px; }
+  .info dt { color: var(--muted); font-size: .8rem; }
+  .info dd { margin: 2px 0 0; font-size: .92rem; }
+  .hrow { display: flex; align-items: center; gap: 10px; margin-bottom: .75rem; }
+  .hrow h2 { margin: 0; }
+  .hrow .more-btn { margin: 0; border: 0; padding: 2px 4px; font-size: .82rem; }
+  .hrow + .hint { margin-top: 0; }
+  #pg-lead:empty { display: none; }
 </style>
 </head>
 <body>
@@ -324,8 +351,8 @@
 </div></header>
 <main class="wrap" id="app">
   <div class="beat">
-    <h1 class="pulse"><span class="dot" id="dot" aria-hidden="true"></span><span id="headline">Connecting to the bots…</span></h1>
-    <div class="facts" id="facts"></div>
+    <h1 class="pulse"><span class="dot" id="dot" aria-hidden="true"></span><button type="button" class="more-btn plain" data-more="facts" aria-expanded="false" aria-controls="facts"><span id="headline">Connecting to the bots…</span></button></h1>
+    <div class="facts" id="facts" hidden></div>
   </div>
   <div id="alert"></div>
 
@@ -351,23 +378,22 @@
           <button type="button" data-how="decider">3 · Decider</button>
         </div>
       </article>
-      <article class="bot b2" id="card-s">
-        <div class="top"><span class="dot" id="dot-s" aria-hidden="true"></span><h2><a href="#/bot/s">TOP4 Bot</a></h2><span class="mode" id="mode-s"></span></div>
-        <div class="sub" id="sub-s">Waiting for data…</div>
-        <div class="nums">
-          <div><div class="k">Open trades</div><div class="v" id="s-open">–</div></div>
-          <div><div class="k">Open P/L</div><div class="v" id="s-opl">–</div></div>
-          <div><div class="k">Today (closed)</div><div class="v" id="s-today">–</div></div>
-          <div><div class="k">All closed</div><div class="v" id="s-net">–</div></div>
-          <div><div class="k">Balance</div><div class="v" id="s-bal">–</div></div>
-          <div><div class="k">Equity now</div><div class="v" id="s-nav">–</div></div>
+      <article class="bot live b2" id="card-s">
+        <div class="bhead">
+          <span class="dot" id="dot-s" aria-hidden="true"></span><h2><a href="#/bot/s">TOP4 Bot</a></h2><span class="mode" id="mode-s"></span>
+          <button type="button" class="more-btn" data-more="more-s" aria-expanded="false" aria-controls="more-s">Details</button>
         </div>
-        <div class="how" role="group" aria-label="How the TOP4 Bot works">
-          <button type="button" class="main" data-how="top4">How it works</button>
-          <button type="button" data-how="GH1">GH1</button>
-          <button type="button" data-how="GM30">GM30</button>
-          <button type="button" data-how="SBO">SBO</button>
-          <button type="button" data-how="GH4">GH4</button>
+        <div class="kpis">
+          <div class="kpi"><div class="k">Net P/L, all closed</div><div class="v" id="s-net">–</div><div class="s"><span id="s-ntr">0</span> trades</div></div>
+          <div class="kpi"><div class="k">Today, closed</div><div class="v" id="s-today">–</div><div class="s"><span id="s-ntd">0</span> trades today</div></div>
+          <div class="kpi"><div class="k">Open P/L</div><div class="v" id="s-opl">–</div><div class="s"><span id="s-open">–</span> open trades</div></div>
+          <div class="kpi"><div class="k">Win rate</div><div class="v" id="s-win">–</div><div class="s"><span id="s-wins">0</span> wins</div></div>
+          <div class="kpi"><div class="k">Profit factor</div><div class="v" id="s-pf">–</div><div class="s">gross win ÷ gross loss</div></div>
+          <div class="kpi"><div class="k">Balance</div><div class="v" id="s-bal">–</div><div class="s">Equity <span id="s-nav">–</span></div></div>
+        </div>
+        <div class="more" id="more-s" hidden>
+          <dl class="info" id="sub-s"><div><dt>Status</dt><dd>Waiting for data…</dd></div></dl>
+          <div class="how" role="group" aria-label="How the TOP4 Bot works"><button type="button" class=main data-how="top4">How it works</button><button type="button" data-how="GH1">GH1</button><button type="button" data-how="GM30">GM30</button><button type="button" data-how="SBO">SBO</button><button type="button" data-how="GH4">GH4</button></div>
         </div>
       </article>
       <article class="bot b3" id="card-p" data-archived>
@@ -387,24 +413,22 @@
           <button type="button" data-how="pab_exit">Exit</button>
         </div>
       </article>
-      <article class="bot b4" id="card-t">
-        <div class="top"><span class="dot" id="dot-t" aria-hidden="true"></span><h2><a href="#/bot/t">Strategy Bot</a></h2><span class="mode" id="mode-t"></span></div>
-        <div class="sub" id="sub-t">Waiting for data…</div>
-        <div class="nums">
-          <div><div class="k">Open trades</div><div class="v" id="t-open">–</div></div>
-          <div><div class="k">Open P/L</div><div class="v" id="t-opl">–</div></div>
-          <div><div class="k">Today (closed)</div><div class="v" id="t-today">–</div></div>
-          <div><div class="k">All closed</div><div class="v" id="t-net">–</div></div>
-          <div><div class="k">Balance</div><div class="v" id="t-bal">–</div></div>
-          <div><div class="k">Equity now</div><div class="v" id="t-nav">–</div></div>
+      <article class="bot live b4" id="card-t">
+        <div class="bhead">
+          <span class="dot" id="dot-t" aria-hidden="true"></span><h2><a href="#/bot/t">Strategy Bot</a></h2><span class="mode" id="mode-t"></span>
+          <button type="button" class="more-btn" data-more="more-t" aria-expanded="false" aria-controls="more-t">Details</button>
         </div>
-        <div class="how" role="group" aria-label="How the Strategy Bot works">
-          <button type="button" class="main" data-how="sbot">How it works</button>
-          <button type="button" data-how="q_SB">SB</button>
-          <button type="button" data-how="q_OB">OB</button>
-          <button type="button" data-how="q_PB">PB</button>
-          <button type="button" data-how="q_TW">TW</button>
-          <button type="button" data-how="q_SD">SD</button>
+        <div class="kpis">
+          <div class="kpi"><div class="k">Net P/L, all closed</div><div class="v" id="t-net">–</div><div class="s"><span id="t-ntr">0</span> trades</div></div>
+          <div class="kpi"><div class="k">Today, closed</div><div class="v" id="t-today">–</div><div class="s"><span id="t-ntd">0</span> trades today</div></div>
+          <div class="kpi"><div class="k">Open P/L</div><div class="v" id="t-opl">–</div><div class="s"><span id="t-open">–</span> open trades</div></div>
+          <div class="kpi"><div class="k">Win rate</div><div class="v" id="t-win">–</div><div class="s"><span id="t-wins">0</span> wins</div></div>
+          <div class="kpi"><div class="k">Profit factor</div><div class="v" id="t-pf">–</div><div class="s">gross win ÷ gross loss</div></div>
+          <div class="kpi"><div class="k">Balance</div><div class="v" id="t-bal">–</div><div class="s">Equity <span id="t-nav">–</span></div></div>
+        </div>
+        <div class="more" id="more-t" hidden>
+          <dl class="info" id="sub-t"><div><dt>Status</dt><dd>Waiting for data…</dd></div></dl>
+          <div class="how" role="group" aria-label="How the Strategy Bot works"><button type="button" class=main data-how="sbot">How it works</button><button type="button" data-how="q_SB">SB</button><button type="button" data-how="q_OB">OB</button><button type="button" data-how="q_PB">PB</button><button type="button" data-how="q_TW">TW</button><button type="button" data-how="q_SD">SD</button></div>
         </div>
       </article>
     </div>
@@ -795,7 +819,7 @@ const SNAME = { S01: 'EMA 9/21 + RSI 14', S02: 'VWAP + EMA 9', GAU: 'Gaussian 50
 
 /** @type {Object<string, HowJSON>} */
 const HOW = {
-  top4: { title: 'TOP4 Bot: how it works', lead: 'Four gold slots, 1 oz (0.01 lot) each, one OANDA demo account (-001). Replaced the Trade Agent on 27 Dec 2026. Rules: FINAL-TOP4-bot-rules (locked).', html: `
+  top4: { title: 'TOP4 Bot: how it works', lead: 'Four gold slots, 1 oz (0.01 lot) each, one OANDA demo account. Replaced the Trade Agent on 27 Dec 2026. Rules: FINAL-TOP4-bot-rules (locked).', html: `
     <ul><li><b>GH1</b> and <b>GM30</b>: Gaussian line turn (V2 lock) on H1 and on M30.</li>
     <li><b>SBO</b>: sideways box breakout on H1.</li>
     <li><b>GH4</b>: fast Gaussian on H4, closes every day 16:45 New York.</li>
@@ -1021,6 +1045,8 @@ async function load(id) {
 /** @param {string} iso */
 const ageMin = (iso) => (Date.now() - new Date(iso).getTime()) / 60000;
 
+/** Only the end of an account number is shown. @param {string} acc */
+const maskAcc = (acc) => '…' + String(acc).slice(-3);
 /** @param {'a'|'s'|'p'|'t'} k @param {{updated: string, mode: string, account: string, market_open: boolean}|null} st @param {string} extra */
 function cardHead(k, st, extra) {
   const fresh = st ? ageMin(st.updated) <= STALE_MIN : false;
@@ -1028,9 +1054,11 @@ function cardHead(k, st, extra) {
   const mode = $('mode-' + k);
   mode.className = 'mode' + (st && st.mode === 'live' ? ' live' : '');
   mode.textContent = st ? (st.mode === 'live' ? 'Live demo' : 'Dry run') : 'Not connected';
-  $('sub-' + k).innerHTML = !st ? 'No data yet. Add GIST_ID and GIST_TOKEN to this bot\'s .env and restart it.'
-    : fresh ? `Running · market ${st.market_open ? 'open' : 'closed'} · account ${esc(st.account)}${extra} · updated ${localTime(st.updated)}`
-      : `<span class="neg">Stopped updating ${Math.round(ageMin(st.updated))} min ago</span> · account ${esc(st.account)}`;
+  const row = (/** @type {string} */ label, /** @type {string} */ value) => `<div><dt>${label}</dt><dd>${value}</dd></div>`;
+  $('sub-' + k).innerHTML = !st ? row('Status', 'No data yet. Add GIST_ID and GIST_TOKEN to this bot\'s .env and restart it.')
+    : row('Status', fresh ? 'Running' : `<span class="neg">No update for ${Math.round(ageMin(st.updated))} min</span>`)
+      + row('Market', st.market_open ? 'Open' : 'Closed') + row('Account', esc(maskAcc(st.account)))
+      + row('Last update', localTime(st.updated)) + (extra ? row('Setup', extra) : '');
   return fresh;
 }
 
@@ -1171,9 +1199,9 @@ async function applyMode() {
 function render(d) {
   const a = d.a, s = d.s, pb = d.p, tb = d.t;
   const fa = cardHead('a', a, '');
-  const fs = cardHead('s', s, s ? ' · 4 gold slots (GH1, GM30, SBO, GH4), net orders' : '');
+  const fs = cardHead('s', s, s ? '4 gold slots: GH1, GM30, SBO, GH4' : '');
   const fp = cardHead('p', pb, pb ? ' · 24 slots, net orders, stops kept by the bot' : '');
-  const ft = cardHead('t', tb, tb ? ' · 5 strategies (SB, OB, PB, TW, SD), net orders' : '');
+  const ft = cardHead('t', tb, tb ? '5 strategies: SB, OB, PB, TW, SD' : '');
   const nRun = [fs, ft].filter(Boolean).length; void fa; void fp;
   $('dot').className = 'dot ' + (nRun ? 'ok' : 'bad');
   $('headline').textContent = nRun === 2 ? 'Both bots running' : (nRun ? `${nRun} of 2 bots running` : 'Bots not updating');
@@ -1193,14 +1221,12 @@ function render(d) {
   setMoney('a-net', a && a.totals ? a.totals.net : null);
   $('s-open').textContent = s ? String(s.open_trades.length) : '–';
   setMoney('s-opl', s ? s.open_trades.reduce((t, x) => t + x.unrealized, 0) : null);
-  setMoney('s-today', s ? s.today_net : null);
-  setMoney('s-net', s ? s.net : null);
   for (const [k, st] of /** @type {[string, {capital?: CapitalJSON}|null][]} */ ([['a', a], ['s', s], ['p', pb], ['t', tb]])) {
     const c = st && st.capital && st.capital.balance ? st.capital : null;
     const big = (/** @type {number} */ x) => '$' + x.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     $(k + '-bal').textContent = c ? big(c.balance) : '–';
     $(k + '-nav').textContent = c ? big(c.nav) : '–';
-    $(k + '-bal').className = 'v sm'; $(k + '-nav').className = 'v sm ' + (c ? plCls(c.nav - c.balance) : '');
+    $(k + '-bal').className = 'v'; $(k + '-nav').className = c ? plCls(c.nav - c.balance) : '';
   }
   $('p-open').textContent = pb ? String(pb.open_trades.length) : '–';
   setMoney('p-opl', pb ? pb.open_trades.reduce((t, x) => t + x.unrealized, 0) : null);
@@ -1208,8 +1234,6 @@ function render(d) {
   setMoney('p-net', pb ? pb.net : null);
   $('t-open').textContent = tb ? String(tb.open_trades.length) : '–';
   setMoney('t-opl', tb ? tb.open_trades.reduce((t, x) => t + x.unrealized, 0) : null);
-  setMoney('t-today', tb ? tb.today_net : null);
-  setMoney('t-net', tb ? tb.net : null);
 
   // ---- shared tables ----
   openRows = [];
@@ -1545,7 +1569,7 @@ function rankCols(byBot) {
 const BOT_KEYS = ['s', 't'];
 const BOT_FOLD = { a: 'fold-agents', s: 'fold-strat', p: 'fold-pab', t: 'fold-trend' };
 const PAGE_TEXT = {
-  home: ['Overview', 'Both demo bots (TOP4 Bot and Strategy Bot) at a glance: results, open trades and the best strategies right now. Old bots: Archive page.'],
+  home: ['Overview', ''],
   strategies: ['Strategy rank', 'Every strategy of every bot, ranked from its closed trades. Click a row for its full performance.'],
   trades: ['Trades', 'All open and closed trades of every bot, with filters.'],
   research: ['Research', 'Every model we tested before going live, and why it was kept or dropped.'],
@@ -1565,7 +1589,7 @@ function applyRoute() {
   const board = $('board'), foot = /** @type {HTMLElement} */ (board.querySelector('footer'));
   const blocks = ['pagehead', 'kpis', 'cards', 'fold-kpi', 'open-panel', 'rank-panel', 'fold-closed', 'research', 'archive', 'live-panel', 'bchart-panel', ...Object.values(BOT_FOLD)];
   /** @type {string[]} */ let show;
-  if (route.name === 'bot') show = ['pagehead', 'cards', ...(route.bot === 's' ? [] : ['bchart-panel']), 'live-panel', BOT_FOLD[/** @type {'a'|'s'|'p'|'t'} */ (route.bot)], 'open-panel', 'rank-panel', 'fold-closed'];
+  if (route.name === 'bot') show = ['pagehead', 'cards', 'live-panel', BOT_FOLD[/** @type {'a'|'s'|'p'|'t'} */ (route.bot)], 'open-panel', 'rank-panel', 'fold-closed'];
   else if (route.name === 'strategies') show = ['pagehead', 'rank-panel'];
   else if (route.name === 'trades') show = ['pagehead', 'open-panel', 'fold-closed'];
   else if (route.name === 'research') show = ['pagehead', 'research'];
@@ -1584,12 +1608,11 @@ function applyRoute() {
   }
   // bot page: only that bot's card, filters set to that bot
   for (const k of BOT_KEYS) $('card-' + k).hidden = route.name === 'bot' && route.bot !== k;
-  $('cards').style.gridTemplateColumns = route.name === 'bot' ? 'minmax(0, 560px)' : '';
   for (const id of ['o-bot', 'f-bot', 'rk-bot']) /** @type {HTMLSelectElement} */ ($(id)).value = route.name === 'bot' ? route.bot : '';
   rankLimit = route.name === 'home' ? 10 : 0;
   const names = { a: BOT_A, s: BOT_S, p: BOT_P, t: BOT_T };
   const txt = route.name === 'bot'
-    ? [names[/** @type {'a'|'s'|'p'|'t'} */ (route.bot)], 'Live status, rules step by step, open trades, strategy rank and every closed trade of this bot.']
+    ? [names[/** @type {'a'|'s'|'p'|'t'} */ (route.bot)], '']
     : PAGE_TEXT[/** @type {'home'|'strategies'|'trades'|'research'|'archive'} */ (route.name)];
   $('pg-title').textContent = txt[0]; $('pg-lead').textContent = txt[1];
   document.title = `${txt[0]} · AK TRADING`;
@@ -1603,6 +1626,20 @@ function applyRoute() {
   window.scrollTo(0, 0);
 }
 window.addEventListener('hashchange', applyRoute);
+document.addEventListener('click', (ev) => {
+  const btn = /** @type {HTMLElement} */ (ev.target).closest('[data-more]'); if (!btn) return;
+  const box = $(btn.getAttribute('data-more') || ''); box.hidden = !box.hidden;
+  btn.setAttribute('aria-expanded', String(!box.hidden));
+});
+document.querySelectorAll('section.panel > h2').forEach((h, i) => {
+  const note = h.nextElementSibling;
+  if (!(note instanceof HTMLElement) || !note.classList.contains('hint')) return;
+  if (!note.id) note.id = 'note-' + i;
+  const row = document.createElement('div'); row.className = 'hrow'; h.before(row);
+  row.append(h);
+  row.insertAdjacentHTML('beforeend', `<button type="button" class="more-btn" data-more="${note.id}" aria-expanded="false" aria-controls="${note.id}">About</button>`);
+  note.hidden = true;
+});
 
 // ───────── Bot charts: our own indicators, drawn with TradingView's open-source Lightweight Charts ─────────
 // Each bot writes its OWN chart files with its own code (one bot, one chart):
@@ -1927,11 +1964,20 @@ function renderKpis() {
   /** @type {Object<string, Row[]>} */ const g = {};
   for (const r of all) (g[`${r.bot}|${r.strategy}|${r.tf}`] || (g[`${r.bot}|${r.strategy}|${r.tf}`] = [])).push(r);
   const best = Object.entries(g).filter(([, rs]) => rs.length >= 30).map(([k, rs]) => ({ k, rs, net: rs.reduce((t, r) => t + r.pl, 0) })).sort((p, q) => q.net - p.net)[0];
-  const short = { a: 'Agent', s: 'RVG', p: 'PAB', t: 'SBot' };
+  for (const k of BOT_KEYS) {
+    const rs = all.filter((r) => r.bot === k), rt = td.filter((r) => r.bot === k), w = rs.filter((r) => r.pl > 0);
+    const gw = w.reduce((t, r) => t + r.pl, 0), gx = -rs.filter((r) => r.pl <= 0).reduce((t, r) => t + r.pl, 0);
+    const known = rs.length > 0 || Boolean(lastData && lastData[/** @type {'s'|'t'} */ (k)]);
+    setMoney(k + '-net', known ? gw - gx : null); setMoney(k + '-today', known ? rt.reduce((t, r) => t + r.pl, 0) : null);
+    $(k + '-ntr').textContent = String(rs.length); $(k + '-ntd').textContent = String(rt.length); $(k + '-wins').textContent = String(w.length);
+    $(k + '-win').textContent = rs.length ? `${(100 * w.length / rs.length).toFixed(1)}%` : '–';
+    $(k + '-pf').textContent = gx > 0 ? (gw / gx).toFixed(2) : '–';
+  }
+  const short = { a: 'Agent', s: 'TOP4', p: 'PAB', t: 'SBot' };
   const tile = (/** @type {string} */ k, /** @type {string} */ v, /** @type {string} */ sub, /** @type {string} */ cls) =>
     `<div class="kpi"><div class="k">${k}</div><div class="v ${cls}">${v}</div><div class="s">${sub}</div></div>`;
   $('kpis').innerHTML = [
-    tile('Net P/L, all closed', money(net), `${all.length} trades, all bots`, plCls(net)),
+    tile('Net P/L, all closed', money(net), `${all.length} trades, both bots`, plCls(net)),
     tile('Today, closed', money(tnet), `${td.length} trades today`, plCls(tnet)),
     tile('Open P/L', money(opl), `${openRows.length} open trades`, plCls(opl)),
     tile('Win rate', all.length ? `${(100 * wins.length / all.length).toFixed(1)}%` : '—', `${wins.length} wins`, ''),
@@ -2179,7 +2225,7 @@ function rankDetail(x) {
     <td class="num">${px(r.exit, r.instrument)}</td><td>${esc(r.reason || '—')}</td><td class="num ${plCls(r.pl)}">${r.pl.toFixed(2)}</td></tr>`).join('')}</tbody></table></div>`;
 }
 
-const BOT_SHORT = { a: 'Agent', s: 'RVG', p: 'PAB', t: 'SBot' };
+const BOT_SHORT = { a: 'Agent', s: 'TOP4', p: 'PAB', t: 'SBot' };
 /** P/L per bot and per bot · strategy for the rows in the list. @param {Row[]} rows */
 function renderHistCharts(rows) {
   /** @type {Object<string, GroupJSON>} */ const byBot = {};

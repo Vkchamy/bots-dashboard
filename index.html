@@ -302,6 +302,7 @@
   #bchart-panel.bc-max { position: fixed; inset: 0; z-index: 1000; margin: 0; border-radius: 0; overflow: auto; display: flex; flex-direction: column; }
   #bchart-panel.bc-max #bchart { flex: 1 1 auto; height: auto !important; min-height: 300px; }
   body.bc-noscroll { overflow: hidden; }
+  .bot[data-archived] { display: none !important; }
 </style>
 </head>
 <body>
@@ -310,13 +311,12 @@
   <nav class="topnav" id="topnav" aria-label="Pages">
     <a href="#/" data-r="home">Overview</a>
     <span class="sep" aria-hidden="true"></span>
-    <a href="#/bot/a" data-r="bot/a">Trade Agent</a>
-    <a href="#/bot/s" data-r="bot/s">RSI·VWAP·Gauss</a>
-    <a href="#/bot/p" data-r="bot/p">Price Action</a>
+    <a href="#/bot/s" data-r="bot/s">TOP4 Bot</a>
     <a href="#/bot/t" data-r="bot/t">Strategy Bot</a>
     <span class="sep" aria-hidden="true"></span>
     <a href="#/strategies" data-r="strategies">Strategies</a>
     <a href="#/trades" data-r="trades">Trades</a>
+    <a href="#/archive" data-r="archive">Archive</a>
     <a href="#/research" data-r="research">Research</a>
     <a href="#/live" data-r="live">Live chart</a>
   </nav>
@@ -333,7 +333,7 @@
     <div class="pagehead" id="pagehead"><h1 id="pg-title">Overview</h1><p id="pg-lead"></p></div>
     <div class="kpis" id="kpis"></div>
     <div class="bots" id="cards">
-      <article class="bot" id="card-a">
+      <article class="bot" id="card-a" data-archived>
         <div class="top"><span class="dot" id="dot-a" aria-hidden="true"></span><h2><a href="#/bot/a">Trade Agent</a></h2><span class="mode" id="mode-a"></span></div>
         <div class="sub" id="sub-a">Waiting for data…</div>
         <div class="nums">
@@ -352,7 +352,7 @@
         </div>
       </article>
       <article class="bot b2" id="card-s">
-        <div class="top"><span class="dot" id="dot-s" aria-hidden="true"></span><h2><a href="#/bot/s">RSI, VWAP, Gaussian Filter</a></h2><span class="mode" id="mode-s"></span></div>
+        <div class="top"><span class="dot" id="dot-s" aria-hidden="true"></span><h2><a href="#/bot/s">TOP4 Bot</a></h2><span class="mode" id="mode-s"></span></div>
         <div class="sub" id="sub-s">Waiting for data…</div>
         <div class="nums">
           <div><div class="k">Open trades</div><div class="v" id="s-open">–</div></div>
@@ -362,14 +362,15 @@
           <div><div class="k">Balance</div><div class="v" id="s-bal">–</div></div>
           <div><div class="k">Equity now</div><div class="v" id="s-nav">–</div></div>
         </div>
-        <div class="how" role="group" aria-label="How the RSI, VWAP, Gaussian Filter bot works">
-          <button type="button" class="main" data-how="rvg">How it works</button>
-          <button type="button" data-how="S01">EMA + RSI</button>
-          <button type="button" data-how="S02">VWAP + EMA 9</button>
-          <button type="button" data-how="GAU">Gaussian</button>
+        <div class="how" role="group" aria-label="How the TOP4 Bot works">
+          <button type="button" class="main" data-how="top4">How it works</button>
+          <button type="button" data-how="GH1">GH1</button>
+          <button type="button" data-how="GM30">GM30</button>
+          <button type="button" data-how="SBO">SBO</button>
+          <button type="button" data-how="GH4">GH4</button>
         </div>
       </article>
-      <article class="bot b3" id="card-p">
+      <article class="bot b3" id="card-p" data-archived>
         <div class="top"><span class="dot" id="dot-p" aria-hidden="true"></span><h2><a href="#/bot/p">Price Action Bot</a></h2><span class="mode" id="mode-p"></span></div>
         <div class="sub" id="sub-p">Waiting for data…</div>
         <div class="nums">
@@ -413,7 +414,7 @@
       <p class="hint">All bots. Click a column title to sort or filter like Excel. Click a trade to see its stop, target and every update.</p>
       <div class="xlbar" id="open-xl"></div>
       <div class="fsel" role="group" aria-label="Filter open trades">
-        <label class="oldsel">Bot<select id="o-bot"><option value="">All bots</option><option value="a">Trade Agent</option><option value="s">RSI, VWAP, Gaussian Filter</option><option value="p">Price Action Bot</option><option value="t">Strategy Bot</option></select></label>
+        <label class="oldsel">Bot<select id="o-bot"><option value="">All bots</option><option value="s">TOP4 Bot</option><option value="t">Strategy Bot</option></select></label>
         <label class="oldsel">Timeframe<select id="o-tf"><option value="">All</option></select></label>
         <label class="oldsel">Market<select id="o-mkt"><option value="">All</option></select></label>
         <label class="oldsel">Strategy<select id="o-strat"><option value="">All</option></select></label>
@@ -433,9 +434,9 @@
 
     <section class="panel" id="rank-panel">
       <h2>Performance rank</h2>
-      <p class="hint">Every closed trade of all 4 bots, ranked best first. Click a row to see its performance. Results include spread as the broker charged it.</p>
+      <p class="hint">Every closed trade of both live bots, ranked best first. Click a row to see its performance. Results include spread as the broker charged it.</p>
       <div class="fsel" role="group" aria-label="Rank options">
-        <label>Bot<select id="rk-bot"><option value="">All bots</option><option value="a">Trade Agent</option><option value="s">RSI, VWAP, Gaussian Filter</option><option value="p">Price Action Bot</option><option value="t">Strategy Bot</option></select></label>
+        <label>Bot<select id="rk-bot"><option value="">All bots</option><option value="s">TOP4 Bot</option><option value="t">Strategy Bot</option></select></label>
         <label>Rank<select id="rk-by"><option value="strat">By strategy</option><option value="bot">By bot</option></select></label>
         <label>Min trades<select id="rk-min"><option value="0">All</option><option value="10">10+</option><option value="30" selected>30+</option><option value="100">100+</option></select></label>
         <label>From<input type="date" id="rk-from"></label>
@@ -459,7 +460,7 @@
         <span class="note" id="h-note">Showing the latest trades each bot sends (about 60 per bot).</span>
       </div>
       <div class="fsel" role="group" aria-label="Filter closed trades">
-        <label class="oldsel">Bot<select id="f-bot"><option value="">All bots</option><option value="a">Trade Agent</option><option value="s">RSI, VWAP, Gaussian Filter</option><option value="p">Price Action Bot</option><option value="t">Strategy Bot</option></select></label>
+        <label class="oldsel">Bot<select id="f-bot"><option value="">All bots</option><option value="s">TOP4 Bot</option><option value="t">Strategy Bot</option></select></label>
         <label class="oldsel">Timeframe<select id="f-tf"><option value="">All</option></select></label>
         <label class="oldsel">Market<select id="f-mkt"><option value="">All</option></select></label>
         <label class="oldsel">Strategy<select id="f-strat"><option value="">All</option></select></label>
@@ -491,16 +492,16 @@
       <section class="panel">
         <h2>Running P/L, closed trades</h2>
         <p class="hint">Total profit or loss after each closed trade, 0.01 lot.</p>
-        <div class="legend-row"><span><i style="background:#257de0"></i>Trade Agent</span><span><i style="background:#f47230"></i>RSI, VWAP, Gaussian Filter</span><span><i style="background:#00b894"></i>Price Action Bot</span><span><i style="background:#8e44ad"></i>Strategy Bot</span></div>
+        <div class="legend-row"><span><i style="background:#f47230"></i>TOP4 Bot</span><span><i style="background:#8e44ad"></i>Strategy Bot</span></div>
         <div class="chart" id="ch-equity"></div>
       </section>
       <section class="panel">
         <h2>P/L per day</h2>
         <p class="hint">Closed trades per trading day (starts 17:00 New York). Hover a bar for trades and wins.</p>
         <div class="legend-row"><span><i class="sq" style="background:var(--go)"></i>profit day</span><span><i class="sq" style="background:var(--stop)"></i>loss day</span></div>
-        <div class="chart" id="ch-daily-a"></div>
+        <div class="chart" id="ch-daily-a" hidden></div>
         <div class="chart" id="ch-daily-s" style="margin-top:18px"></div>
-        <div class="chart" id="ch-daily-p" style="margin-top:18px"></div>
+        <div class="chart" id="ch-daily-p" style="margin-top:18px" hidden></div>
         <div class="chart" id="ch-daily-t" style="margin-top:18px"></div>
       </section>
       <section class="panel">
@@ -580,11 +581,11 @@
 
     </div></details>
 
-    <details class="fold" id="fold-strat"><summary>RSI, VWAP, Gaussian Filter, step by step</summary><div class="foldbody">
-    <h2 class="part">RSI, VWAP, Gaussian Filter, step by step</h2>
+    <details class="fold" id="fold-strat"><summary>TOP4 Bot, step by step</summary><div class="foldbody">
+    <h2 class="part">TOP4 Bot, step by step</h2>
     <div id="strat-box">
-      <p class="hint" id="strat-note">The bot checks every strategy about 12 seconds after each 5-minute gold candle closes.</p>
-      <section class="panel">
+      <p class="hint" id="strat-note">Four gold slots (GH1, GM30, SBO, GH4), 1 oz each, one OANDA account; the bot sends only the net order.</p>
+      <section class="panel" hidden>
         <h2 id="pc-title">Gold 5-minute chart with the bot's lines</h2>
         <p class="hint">Last 144 OANDA bid candles of the chosen timeframe, the lines each rule reads, and the trades of the chosen strategy. ▲ buy, ▼ sell, ✕ exit. Hover for values.</p>
         <div class="chips" id="pc-strat"><span class="hint" style="margin:4px 4px 0 0">Strategy</span>
@@ -671,6 +672,23 @@
         <tbody id="rs-rows"></tbody>
       </table></div>
       <p class="hint">Profit factor (R) = gross wins ÷ gross losses in risk units, after spread. Below 1.0 loses money. "Two periods" = the rule was checked on data it was not tuned on.</p>
+    </section>
+
+    <section class="panel" id="archive" hidden>
+      <h2>Archive: stopped bots</h2>
+      <p class="hint">Read-only copy of every closed trade of the bots stopped on 27 Dec 2026. The data stays in the dashboard gist (agents_history.json, strat_history.json, pab_history.json) and in ~/archive on the server. Nothing was deleted.</p>
+      <div class="chips" id="ar-chips"></div>
+      <div class="scroll"><table>
+        <thead><tr><th>Bot</th><th class="num">Trades</th><th class="num">Win %</th><th class="num">Profit factor</th><th class="num">Net P/L</th><th>First trade</th><th>Last trade</th></tr></thead>
+        <tbody id="ar-sum"></tbody>
+      </table></div>
+      <div class="scroll" style="margin-top:16px"><table>
+        <thead><tr><th>Bot</th><th>Strategy</th><th>TF</th><th>Market</th><th>Side</th><th>Opened</th><th>Closed</th><th class="num">Entry</th><th class="num">Exit</th><th>Why closed</th><th class="num">P/L ($)</th></tr></thead>
+        <tbody id="ar-rows"></tbody>
+      </table></div>
+      <p class="hint" id="ar-note"></p>
+      <button type="button" class="seeall" id="ar-more" hidden>Show 200 more</button>
+      <button type="button" class="seeall" id="ar-csv">Download CSV</button>
     </section>
 
     <section class="panel" id="err-panel" hidden>
@@ -771,12 +789,36 @@ function dur(ms) {
   if (h) return `${h}h ${String(m % 60).padStart(2, '0')}m`;
   return `${m} min`;
 }
-const BOT_A = 'Trade Agent', BOT_S = 'RSI, VWAP, Gaussian Filter', BOT_P = 'Price Action Bot', BOT_T = 'Strategy Bot';
+const BOT_A = 'Trade Agent (archive)', BOT_S = 'TOP4 Bot', BOT_P = 'Price Action Bot (archive)', BOT_T = 'Strategy Bot';
 const C_T = '#8e44ad';
 const SNAME = { S01: 'EMA 9/21 + RSI 14', S02: 'VWAP + EMA 9', GAU: 'Gaussian 50/14' };
 
 /** @type {Object<string, HowJSON>} */
 const HOW = {
+  top4: { title: 'TOP4 Bot: how it works', lead: 'Four gold slots, 1 oz (0.01 lot) each, one OANDA demo account (-001). Replaced the Trade Agent on 27 Dec 2026. Rules: FINAL-TOP4-bot-rules (locked).', html: `
+    <ul><li><b>GH1</b> and <b>GM30</b>: Gaussian line turn (V2 lock) on H1 and on M30.</li>
+    <li><b>SBO</b>: sideways box breakout on H1.</li>
+    <li><b>GH4</b>: fast Gaussian on H4, closes every day 16:45 New York.</li>
+    <li>Signals use closed candles; orders go in at the next candle's open. Stops, locks and trails are checked every few seconds by the bot (not placed at OANDA).</li>
+    <li>No new entries 16:30–18:15 New York or on Saturday; none if the spread is above 2× normal for the hour.</li>
+    <li>Friday 16:45 New York closes GH1, GM30 and SBO. On Sunday from 18:15 New York (Monday 04:45 India) a closed trade is opened again if its signal is still active.</li>
+    <li>Each slot keeps its own trade; the bot sends OANDA only the change of the net gold position.</li></ul>` },
+  GH1: { title: 'GH1: Gaussian H1 (V2 lock)', lead: 'Gold H1, 1 oz.', html: `
+    <ul><li><b>Line</b>: weighted average of the last 50 closes (sigma 14). <b>Up</b> = above each of its last 4 values, <b>down</b> = below each.</li>
+    <li><b>Buy</b> when the trend turns up, <b>sell</b> when it turns down, only if: H4 close on the trade side of H4 EMA 50; H1 close on the trade side of H1 EMA 200; Bollinger width (20, 2) at or above its 100-candle median; not 16:30–18:15 NY, not Friday from 12:00, not Saturday.</li>
+    <li><b>Stop</b> 4 ATR. <b>Lock</b>: at +0.75 ATR the stop moves to +0.25 ATR. <b>Trail</b>: from +3 ATR, 2.5 ATR behind the best price.</li>
+    <li><b>Exit</b> on the opposite turn, or Friday 16:45 NY (reopened Sunday 18:15 NY if the trend has not turned).</li></ul>` },
+  GM30: { title: 'GM30: Gaussian M30 (V2 lock)', lead: 'Same rules as GH1 on M30 candles. H4 EMA 50 and H1 EMA 200 stay on H4 and H1.', html: `
+    <ul><li>Gaussian line, ATR and Bollinger width on M30; order at the next M30 open.</li>
+    <li>Stop 4 ATR, lock +0.75 → +0.25 ATR, trail 2.5 ATR from +3 ATR, opposite turn, Friday 16:45 NY close and Monday reopen.</li></ul>` },
+  SBO: { title: 'SBO: sideways box breakout (H1)', lead: 'Gold H1, 1 oz.', html: `
+    <ul><li><b>Box</b>: high / low of the 20 H1 candles before the signal candle. <b>Sideways</b>: box height ≤ 5 ATR and efficiency ratio (20) < 0.25.</li>
+    <li><b>Buy</b> when a candle closes above the box, <b>sell</b> when it closes below. Not 16:30–18:15 NY, not Friday from 16:30, not Saturday.</li>
+    <li><b>Stop</b> at the far side of the box. <b>Target</b> close ± 2 × box height. <b>Time exit</b> after 20 H1 candles. Friday 16:45 NY close; Monday reopen if price is still between stop and target.</li></ul>` },
+  GH4: { title: 'GH4: fast Gaussian H4 (GOPT-02)', lead: 'Gold H4, 1 oz. Weakest slot (kept at the user\'s request).', html: `
+    <ul><li><b>Line</b>: last 35 H4 closes (sigma 9.8). <b>Up</b> = above its last 2 values, <b>down</b> = below.</li>
+    <li><b>Buy / sell</b> on the turn. Not 16:30–18:15 NY, not Friday from 16:30, not Saturday.</li>
+    <li><b>Stop</b> 3 ATR, <b>target</b> 4 ATR, exit on the opposite turn, and <b>every day 16:45 NY</b> close.</li></ul>` },
   agents: { title: 'Trade Agent: how it works', lead: 'Three rule-based agents pass each trade chance along, every minute, on gold and 7 major FX pairs.', html: `
     <ol><li><b>Scanner</b> runs all 79 researched setups and 12 combos when a 5m, 15m, 30m or 1h candle closes, and reports every one that fired with its own starting stop.</li>
     <li><b>Checker</b> tests each chance against 7 live rules (time, freshness, spread, ATR, stop). One failed rule blocks it. Every minute it also checks every open trade (close time, stop order, ladder).</li>
@@ -907,8 +949,10 @@ async function fileText(g, name) {
 /** @returns {Promise<{a: AgentStatus|null, s: StratStatus|null, p: StratStatus|null, t: StratStatus|null}>} */
 // Files are read from gist.githubusercontent.com (raw), which has no hourly limit.
 // The GitHub API (60 checks an hour per network) is only used once, to learn the gist owner's name.
-const STATUS_FILES = ['status.json', 'strat_status.json', 'pab_status.json', 'sbot_status.json'];
-const HISTORY_FILES = ['agents_history.json', 'strat_history.json', 'pab_history.json', 'sbot_history.json'];
+// 27 Dec 2026: TOP4 Bot replaces the Trade Agent; Trade Agent, RSI·VWAP·Gauss and Price Action are stopped.
+// Their gist files stay untouched as the archive (Archive page).
+const STATUS_FILES = ['top4_status.json', 'sbot_status.json'];
+const HISTORY_FILES = ['top4_history.json', 'sbot_history.json'];
 const HIST_EVERY_MS = 5 * 60 * 1000;
 /** @type {Object<string, {text: string, at: number}>} */ const rawCache = {};
 /** @param {string} id @returns {Promise<string>} */
@@ -957,9 +1001,9 @@ async function rawGist(id) {
 }
 async function load(id) {
   /** @type {GistJSON} */ const g = await rawGist(id);
-  const ta = await fileText(g, 'status.json');
-  const ts = await fileText(g, 'strat_status.json');
-  const tp = await fileText(g, 'pab_status.json');
+  const ta = '';                                   // Trade Agent: archived (Archive page)
+  const ts = await fileText(g, 'top4_status.json');
+  const tp = '';                                   // Price Action Bot: archived (Archive page)
   const tt = await fileText(g, 'sbot_status.json');
   lastGist = g;
   /** @type {AgentStatus|null} */ let a = null;
@@ -1074,7 +1118,7 @@ function passFilters(r) {
 /** @type {GistJSON|null} */ let lastGist = null;
 let showAll = true, page = 0;
 const PAGE = 50;
-const HIST_FILES = { a: 'agents_history.json', s: 'strat_history.json', p: 'pab_history.json', t: 'sbot_history.json' };
+const HIST_FILES = { s: 'top4_history.json', t: 'sbot_history.json' };
 /** All closed trades of every bot from the history files. @returns {Promise<{rows: Row[], bots: number, have: string[]}>} */
 async function loadHistory() {
   /** @type {Row[]} */ const rows = []; let bots = 0; /** @type {string[]} */ const have = [];
@@ -1099,7 +1143,7 @@ async function loadHistory() {
 /** @type {string[]} */ let histHave = [];
 async function applyMode() {
   const h = await loadHistory();
-  const names = { a: BOT_A, s: BOT_S, p: BOT_P, t: BOT_T };
+  const names = { s: BOT_S, t: BOT_T };
   // bots without a history file yet: keep their latest trades so nothing disappears
   const missing = Object.keys(names).filter((k) => !h.have.includes(k));
   allRows = h.rows.concat(latestRows.filter((r) => missing.includes(r.bot)));
@@ -1127,16 +1171,16 @@ async function applyMode() {
 function render(d) {
   const a = d.a, s = d.s, pb = d.p, tb = d.t;
   const fa = cardHead('a', a, '');
-  const fs = cardHead('s', s, s ? ' · 72 slots, net orders, no slot blocks another' : '');
+  const fs = cardHead('s', s, s ? ' · 4 gold slots (GH1, GM30, SBO, GH4), net orders' : '');
   const fp = cardHead('p', pb, pb ? ' · 24 slots, net orders, stops kept by the bot' : '');
   const ft = cardHead('t', tb, tb ? ' · 5 strategies (SB, OB, PB, TW, SD), net orders' : '');
-  const nRun = [fa, fs, fp, ft].filter(Boolean).length;
+  const nRun = [fs, ft].filter(Boolean).length; void fa; void fp;
   $('dot').className = 'dot ' + (nRun ? 'ok' : 'bad');
-  $('headline').textContent = nRun === 4 ? 'All 4 bots running' : (nRun ? `${nRun} of 4 bots running` : 'Bots not updating');
+  $('headline').textContent = nRun === 2 ? 'Both bots running' : (nRun ? `${nRun} of 2 bots running` : 'Bots not updating');
   $('facts').innerHTML = `<span>Page checks every ${REFRESH_MS / 1000} s</span><span>Times shown in your time zone and New York</span>`;
   const warn = [];
   if (a && !fa) warn.push('Trade Agent: no update for over 15 minutes. On the server: <code>systemctl status trade-agents</code>');
-  if (s && !fs) warn.push('RSI, VWAP, Gaussian Filter: no update for over 15 minutes. On the server: <code>systemctl status rsi-vwap-gaussian</code>');
+  if (s && !fs) warn.push('TOP4 Bot: no update for over 15 minutes. On the server: <code>pgrep -af top4bot.run</code> and <code>tail -20 ~/top4-bot/top4.log</code>');
   if (pb && !fp) warn.push('Price Action Bot: no update for over 15 minutes. On the server: <code>systemctl status price-action-bot</code>');
   if (tb && !ft) warn.push('Strategy Bot: no update for over 15 minutes. On the server: <code>pgrep -af sbot.run</code> and <code>tail -20 ~/strategy-bot/sbot.log</code>');
   $('alert').innerHTML = warn.map((w) => `<p class="alert">${w}</p>`).join('');
@@ -1173,7 +1217,7 @@ function render(d) {
     close_time: '', entry: x.entry, exit: 0, stop: x.stop, tp: 'none (ladder moves the stop)', pl: x.unrealized, reason: x.step || '',
     updates: x.updates || [] });
   if (s) for (const x of s.open_trades) openRows.push({ bot: 's', strategy: x.strategy, tf: x.tf || 'M5', instrument: x.symbol || 'XAU_USD',
-    side: x.side, open_time: x.open_time, close_time: '', entry: x.entry, exit: 0, stop: x.stop, tp: 'none (exit rule, stop or Friday 16:45 NY)',
+    side: x.side, open_time: x.open_time, close_time: '', entry: x.entry, exit: 0, stop: x.stop, tp: x.tp ? px(x.tp, 'XAU_USD') : 'none (lock / trail / line turn / Friday 16:45 NY)',
     pl: x.unrealized, reason: '', updates: x.updates || [] });
   if (pb) for (const x of pb.open_trades) openRows.push({ bot: 'p', strategy: 'PAB', tf: x.tf || '', instrument: x.symbol || 'XAU_USD',
     side: x.side, open_time: x.open_time, close_time: '', entry: x.entry, exit: 0, stop: x.stop,
@@ -1215,7 +1259,7 @@ function render(d) {
 
   renderCharts(d);
 
-  const errs = [...(a ? a.errors.map((e) => 'Trade Agent ' + e) : []), ...(s ? s.errors.map((e) => 'RSI, VWAP, Gaussian ' + e) : []),
+  const errs = [...(a ? a.errors.map((e) => 'Trade Agent ' + e) : []), ...(s ? s.errors.map((e) => 'TOP4 Bot ' + e) : []),
     ...(pb ? pb.errors.map((e) => 'Price Action Bot ' + e) : []), ...(tb ? tb.errors.map((e) => 'Strategy Bot ' + e) : [])];
   $('err-panel').hidden = !errs.length;
   $('errors').innerHTML = errs.map((e) => `<li>${esc(e)}</li>`).join('');
@@ -1304,7 +1348,7 @@ function renderAgents(s) {
 
 /** @param {StratStatus} s */
 function renderStrat(s) {
-  $('strat-note').textContent = `Last candle checked: ${s.last_candle ? localTime(s.last_candle) : '—'}. The bot checks every strategy about 12 seconds after each 5-minute gold candle closes.`;
+  $('strat-note').textContent = `Last candle: ${s.last_candle ? localTime(s.last_candle) : '—'}. Signals a few seconds after each M30 / H1 / H4 close; stops, locks and trails every few seconds.${s.reopen_waiting && s.reopen_waiting.length ? ' Waiting for the Monday reopen: ' + s.reopen_waiting.join(', ') + '.' : ''}`;
   $('strats').innerHTML = s.strategies.map((x) => `<div class="strat"><h3>${esc(x.code)} · ${esc(x.name)}</h3>
     <p><b>Last check:</b> ${esc(x.last_check)}</p>
     <p class="when">Closed trades ${x.trades} · wins ${x.trades ? Math.round(100 * x.wins / x.trades) : 0}% · net <span class="${plCls(x.net)}">${money(x.net)}</span></p>
@@ -1498,13 +1542,14 @@ function rankCols(byBot) {
 // ───────── Site pages (hash routes) ─────────
 /** @typedef {{name: string, bot: string}} RouteJSON */
 /** @type {RouteJSON} */ let route = { name: 'home', bot: '' };
-const BOT_KEYS = ['a', 's', 'p', 't'];
+const BOT_KEYS = ['s', 't'];
 const BOT_FOLD = { a: 'fold-agents', s: 'fold-strat', p: 'fold-pab', t: 'fold-trend' };
 const PAGE_TEXT = {
-  home: ['Overview', 'All 4 demo bots at a glance: results, open trades and the best strategies right now.'],
+  home: ['Overview', 'Both demo bots (TOP4 Bot and Strategy Bot) at a glance: results, open trades and the best strategies right now. Old bots: Archive page.'],
   strategies: ['Strategy rank', 'Every strategy of every bot, ranked from its closed trades. Click a row for its full performance.'],
   trades: ['Trades', 'All open and closed trades of every bot, with filters.'],
   research: ['Research', 'Every model we tested before going live, and why it was kept or dropped.'],
+  archive: ['Archive', 'Closed trades of the stopped bots (Trade Agent, RSI·VWAP·Gauss, Price Action Bot). Kept as they were; nothing deleted.'],
   live: ['Live chart', 'Real-time market chart, updated tick by tick.'],
 };
 /** @returns {RouteJSON} */
@@ -1512,18 +1557,19 @@ function parseRoute() {
   const h = location.hash.replace(/^#\/?/, '');
   const m = h.match(/^bot\/([aspt])$/);
   if (m) return { name: 'bot', bot: m[1] };
-  return { name: ['strategies', 'trades', 'research', 'live'].includes(h) ? h : 'home', bot: '' };
+  return { name: ['strategies', 'trades', 'research', 'live', 'archive'].includes(h) ? h : 'home', bot: '' };
 }
 /** Show only the blocks of this page, in page order. */
 function applyRoute() {
   route = parseRoute();
   const board = $('board'), foot = /** @type {HTMLElement} */ (board.querySelector('footer'));
-  const blocks = ['pagehead', 'kpis', 'cards', 'fold-kpi', 'open-panel', 'rank-panel', 'fold-closed', 'research', 'live-panel', 'bchart-panel', ...Object.values(BOT_FOLD)];
+  const blocks = ['pagehead', 'kpis', 'cards', 'fold-kpi', 'open-panel', 'rank-panel', 'fold-closed', 'research', 'archive', 'live-panel', 'bchart-panel', ...Object.values(BOT_FOLD)];
   /** @type {string[]} */ let show;
-  if (route.name === 'bot') show = ['pagehead', 'cards', 'bchart-panel', 'live-panel', BOT_FOLD[/** @type {'a'|'s'|'p'|'t'} */ (route.bot)], 'open-panel', 'rank-panel', 'fold-closed'];
+  if (route.name === 'bot') show = ['pagehead', 'cards', ...(route.bot === 's' ? [] : ['bchart-panel']), 'live-panel', BOT_FOLD[/** @type {'a'|'s'|'p'|'t'} */ (route.bot)], 'open-panel', 'rank-panel', 'fold-closed'];
   else if (route.name === 'strategies') show = ['pagehead', 'rank-panel'];
   else if (route.name === 'trades') show = ['pagehead', 'open-panel', 'fold-closed'];
   else if (route.name === 'research') show = ['pagehead', 'research'];
+  else if (route.name === 'archive') show = ['pagehead', 'archive'];
   else if (route.name === 'live') show = ['pagehead', 'live-panel'];
   else show = ['pagehead', 'kpis', 'cards', 'open-panel', 'rank-panel', 'fold-kpi'];
   for (const id of blocks) $(id).hidden = !show.includes(id);
@@ -1544,12 +1590,13 @@ function applyRoute() {
   const names = { a: BOT_A, s: BOT_S, p: BOT_P, t: BOT_T };
   const txt = route.name === 'bot'
     ? [names[/** @type {'a'|'s'|'p'|'t'} */ (route.bot)], 'Live status, rules step by step, open trades, strategy rank and every closed trade of this bot.']
-    : PAGE_TEXT[/** @type {'home'|'strategies'|'trades'|'research'} */ (route.name)];
+    : PAGE_TEXT[/** @type {'home'|'strategies'|'trades'|'research'|'archive'} */ (route.name)];
   $('pg-title').textContent = txt[0]; $('pg-lead').textContent = txt[1];
   document.title = `${txt[0]} · AK TRADING`;
   for (const a of document.querySelectorAll('#topnav a')) a.classList.toggle('on', a.getAttribute('data-r') === (route.name === 'bot' ? 'bot/' + route.bot : route.name));
   if (lastData) { renderOpen(); renderRank(); renderClosed(); renderCharts(lastData); }
   if (route.name === 'research') renderResearch();
+  if (route.name === 'archive') renderArchive();
   if (route.name === 'live' || route.name === 'bot') liveChart(liveSym);
   if (route.name !== 'bot' && $('bchart-panel').classList.contains('bc-max')) bcFull(false);
   if (route.name === 'bot') { if (bcBot !== route.bot) { bcBot = route.bot; bcStrat = ''; bcMkt = ''; bcDrawn = ''; } botChartStart(); } else botChartStop();
@@ -1567,7 +1614,7 @@ window.addEventListener('hashchange', applyRoute);
 /** @typedef {{updated: string, trend: Object<string, TfChartJSON>}} TrendLiveJSON */
 /** @typedef {{updated: string, prefix: string, markets: Object<string, Object<string, TfChartJSON>>}} BotChartJSON */
 /** chart file prefix per bot @type {Object<string, string>} */
-const BC_PREFIX = { a: 'agents', s: 'strat', p: 'pab', t: 'trend' };
+const BC_PREFIX = { a: 'agents', s: 'top4', p: 'pab', t: 'trend' };
 /** @typedef {{name: string, label: string, color: string, width: number, upColor?: string, downColor?: string, strategies: string[], scale?: string, step?: boolean}} BLine */
 /** Lines per bot. strategies = which strategy filter shows the line ([] = always). @type {Object<string, BLine[]>} */
 const BC_LINES = {
@@ -1595,7 +1642,7 @@ const BC_LINES = {
 };
 const BC_TEXT = {
   t: ['Strategy Bot · bot chart', 'The Strategy Bot does not send chart files yet. Use the Live chart page; its trades are in the tables above.'],
-  s: ['RSI · VWAP · Gaussian · bot chart', 'Bid candles with the exact lines this bot reads (EMA 9, EMA 21, Gaussian 50/14, VWAP, RSI 14), worked out by the bot itself. Entries ▲▼, exits ● and trade boxes (green profit, red loss).'],
+  s: ['TOP4 Bot · bot chart', 'The TOP4 Bot does not send chart files yet. Use the Live chart; its trades are in the tables.'],
   p: ['Price Action Bot · bot chart', 'Bid candles with the levels this bot reads (BOS-20 and Pivot-5 swing highs / lows), worked out by the bot itself. Entries ▲▼, exits ● and trade boxes (green profit, red loss).'],
   a: ['Trade Agent · bot chart', 'Candles with the agent\'s entries ▲▼, exits ● and trade boxes (green profit, red loss). Trades on other timeframes show when you pick their timeframe.'],
 };
@@ -1845,7 +1892,7 @@ const EMA = (/** @type {number} */ n) => ({ id: 'MAExp@tv-basicstudies', inputs:
 /** Each bot's live chart opens with the lines its rules read. @type {Object<string, LivePreset>} */
 const LIVE_PRESET = {
   a: { title: 'Trade Agent · live chart', hint: 'Real-time OANDA price, M5, with EMA 9, EMA 21, EMA 50 and RSI 14. The agent checks many setups and markets; switch the market with the buttons.', interval: '5', studies: [EMA(9), EMA(21), EMA(50), 'RSI@tv-basicstudies'] },
-  s: { title: 'RSI · VWAP · Gaussian · live chart', hint: 'Real-time OANDA price, M5, with EMA 9, EMA 21, VWAP and RSI 14 — the lines S01 and S02 read. The Gaussian line is the bot\'s own and is shown on its chart further down.', interval: '5', studies: [EMA(9), EMA(21), 'VWAP@tv-basicstudies', 'RSI@tv-basicstudies'] },
+  s: { title: 'TOP4 Bot · live chart', hint: 'Real-time OANDA gold, H1, with EMA 200 (GH1 / GM30 filter) and Bollinger Bands 20, 2. GH1 and SBO use H1, GM30 uses M30, GH4 uses H4.', interval: '60', studies: [EMA(200), 'BB@tv-basicstudies'] },
   p: { title: 'Price Action Bot · live chart', hint: 'Real-time OANDA price, M15, clean candles (price action only) with daily pivot points for reference.', interval: '15', studies: ['PivotPointsStandard@tv-basicstudies'] },
   t: { title: 'Strategy Bot · live chart', hint: 'Real-time OANDA gold, M15, with EMA 20 and EMA 200. SB uses M1, OB M15, PB H1 (EMA 20), TW daily, SD EUR/USD H1 (EMA 200); change the timeframe or market on the chart.', interval: '15', studies: [EMA(20), EMA(200)] },
   live: { title: 'Live chart', hint: 'Real-time OANDA price with EMA 9, EMA 21, VWAP and RSI 14. Change the market or timeframe on the chart itself.', interval: '5', studies: [EMA(9), EMA(21), 'VWAP@tv-basicstudies', 'RSI@tv-basicstudies'] },
@@ -1893,6 +1940,63 @@ function renderKpis() {
       best ? `${money(best.net)} · ${best.rs.length} trades` : 'not enough trades yet', ''),
   ].join('');
 }
+
+// ───────── Archive: closed trades of the stopped bots (read-only, from their untouched gist files) ─────────
+const ARCHIVE = [['agents_history.json', 'Trade Agent'], ['strat_history.json', 'RSI·VWAP·Gauss'], ['pab_history.json', 'Price Action Bot']];
+/** @typedef {{bot: string, strategy: string, tf: string, symbol: string, side: string, open_time: string, close_time: string, entry: number, exit: number, pl: number, reason: string}} ArRow */
+/** @type {ArRow[]|null} */ let arRows = null;
+let arBot = '', arShow = 200;
+async function renderArchive() {
+  const note = $('ar-note');
+  if (!arRows) {
+    const id = gistId();
+    if (!id) { note.textContent = 'Open the page once with ?gist=YOUR_GIST_ID.'; return; }
+    note.textContent = 'Loading the archive…';
+    /** @type {ArRow[]} */ const rows = [];
+    try {
+      const owner = await gistOwner(id);
+      for (const [file, name] of ARCHIVE) {
+        let raw = await rawFile(owner, id, file);
+        if (!raw) continue;
+        raw = raw.trim();
+        const txt = raw.startsWith('gz:') ? await gunzip(raw.slice(3)) : raw;
+        /** @type {HistJSON|null} */ let h = null;
+        try { h = JSON.parse(txt); } catch (e) { h = null; }
+        if (!h || !Array.isArray(h.rows)) continue;
+        for (const x of h.rows) rows.push({ bot: name, strategy: String(x[0]), tf: String(x[1]), symbol: String(x[2]), side: String(x[3]), open_time: String(x[4]),
+          close_time: String(x[5]), entry: Number(x[6]), exit: Number(x[7]), pl: Number(x[8]), reason: String(x[9]) });
+      }
+    } catch (e) { note.textContent = 'Could not load the archive: ' + (e instanceof Error ? e.message : String(e)); return; }
+    rows.sort((p, q) => q.close_time.localeCompare(p.close_time));
+    arRows = rows;
+  }
+  const all = arRows;
+  $('ar-chips').innerHTML = [['', `All (${all.length})`], ...ARCHIVE.map(([, n]) => [n, `${n} (${all.filter((r) => r.bot === n).length})`])]
+    .map(([v, l]) => `<button type="button" data-v="${esc(v)}" class="${arBot === v ? 'on' : ''}">${esc(l)}</button>`).join('');
+  $('ar-sum').innerHTML = ARCHIVE.map(([, n]) => {
+    const r = all.filter((x) => x.bot === n); if (!r.length) return `<tr><td>${esc(n)}</td><td class="num">0</td><td></td><td></td><td></td><td></td><td></td></tr>`;
+    const w = r.filter((x) => x.pl > 0), gw = w.reduce((t, x) => t + x.pl, 0), gl = -r.filter((x) => x.pl < 0).reduce((t, x) => t + x.pl, 0), net = gw - gl;
+    const times = r.map((x) => x.close_time).sort();
+    return `<tr><td>${esc(n)}</td><td class="num">${r.length}</td><td class="num">${(100 * w.length / r.length).toFixed(1)}</td><td class="num">${gl ? (gw / gl).toFixed(2) : '—'}</td>
+      <td class="num ${plCls(net)}">${money(net)}</td><td>${localTime(times[0])}</td><td>${localTime(times[times.length - 1])}</td></tr>`;
+  }).join('');
+  const rows = all.filter((r) => !arBot || r.bot === arBot);
+  $('ar-rows').innerHTML = rows.slice(0, arShow).map((r) => `<tr><td>${esc(r.bot)}</td><td>${esc(r.strategy)}</td><td>${esc(r.tf)}</td><td>${esc(r.symbol.replace('_', '/'))}</td>
+    <td>${esc(r.side)}</td><td>${localTime(r.open_time)}</td><td>${localTime(r.close_time)}</td><td class="num">${r.entry}</td><td class="num">${r.exit}</td>
+    <td>${esc(r.reason)}</td><td class="num ${plCls(r.pl)}">${money(r.pl)}</td></tr>`).join('');
+  note.textContent = `Showing ${Math.min(arShow, rows.length)} of ${rows.length} closed trades, newest first.`;
+  $('ar-more').hidden = rows.length <= arShow;
+}
+$('ar-chips').addEventListener('click', (ev) => { const b = /** @type {HTMLElement} */ (ev.target).closest('button'); if (!b) return; arBot = b.getAttribute('data-v') || ''; arShow = 200; renderArchive(); });
+$('ar-more').addEventListener('click', () => { arShow += 200; renderArchive(); });
+$('ar-csv').addEventListener('click', () => {
+  if (!arRows) return;
+  const head = ['bot', 'strategy', 'tf', 'symbol', 'side', 'open_time', 'close_time', 'entry', 'exit', 'pl', 'reason'];
+  const q = (/** @type {string|number} */ v) => `"${String(v).replace(/"/g, '""')}"`;
+  const body = arRows.filter((r) => !arBot || r.bot === arBot).map((r) => head.map((k) => q(/** @type {Object<string, string|number>} */ (/** @type {unknown} */ (r))[k])).join(','));
+  const url = URL.createObjectURL(new Blob([[head.join(','), ...body].join('\n')], { type: 'text/csv' }));
+  const a = document.createElement('a'); a.href = url; a.download = `archive_${arBot || 'all'}.csv`; a.click(); URL.revokeObjectURL(url);
+});
 
 // ───────── Research log (from the project's model log, 21 Nov – 8 Dec 2026) ─────────
 /** @typedef {{id: string, name: string, market: string, status: 'live'|'cand'|'wait'|'drop'|'tool', trades: string, win: string, pf: string,

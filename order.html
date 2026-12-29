@@ -7,7 +7,8 @@
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src https://ntfy.sh; form-action 'none'; base-uri 'none'">
 <title>Change price</title>
-<!-- Opened from the bot's phone alert. Holds no secrets: the trade details come after # in the link and stay on the phone. -->
+<!-- Opened from the bot's phone alert. Holds no secrets: the trade details come after # in the link and stay on the phone.
+     Opened from the dashboard it uses the orders topic and code that the user saved in this browser. -->
 <style>
   :root { --paper: #090D12; --sheet: #111821; --field: #0C1219; --ink: #E3EAF2; --muted: #9AA7B6; --rule: #2B3A4B; --go: #2BB673; --stop: #F0503C; --gold: #E0A526; }
   * { box-sizing: border-box; }
@@ -27,16 +28,27 @@
   button.close { width: 100%; border-color: var(--stop); color: #FF8A7A; }
   button:disabled { opacity: .45; }
   :focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+  a { color: var(--ink); } #siteLinks { display: flex; justify-content: space-between; align-items: center; }
   #say { position: sticky; top: 0; z-index: 1; padding: 12px 14px; border-radius: 8px; margin: 0 0 12px; background: #1C2836; }
   #say.ok { background: #12402B; } #say.bad { background: #54201A; }
 </style>
 </head>
 <body>
 <p id="say" role="status" aria-live="polite" hidden></p>
+<form id="setup" hidden>
+  <h1>Connect this browser once</h1>
+  <p>Enter the two secrets from your phone setup. They are saved in this browser only, so do this only on your own phone or computer.</p>
+  <section>
+    <label for="oIn">Orders topic (starts with top4-orders-)</label>
+    <div class="row"><input id="oIn" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"></div>
+    <label for="cIn" style="margin-top:14px">Your code</label>
+    <div class="row"><input id="cIn" type="password" inputmode="numeric" autocomplete="off"><button type="submit">Save</button></div>
+  </section>
+</form>
 <main id="form" hidden>
   <h1 id="name"></h1>
   <dl><div><dt>Entry</dt><dd id="entry"></dd></div><div><dt>Stop</dt><dd id="stop"></dd></div><div><dt>Target</dt><dd id="target"></dd></div></dl>
-  <p class="hint">Prices from when the alert was sent.</p>
+  <p class="hint" id="when">Prices from when the alert was sent.</p>
   <section>
     <h2>Stop</h2>
     <label class="hint" for="stopIn" id="stopHint"></label>
@@ -53,32 +65,66 @@
     <div class="row"><button data-by="entry" data-val="-">Stop to entry</button><button data-by="status" data-val="-">Status</button></div>
     <div class="row"><button class="close" data-by="close" data-val="-">Close this trade now</button></div>
   </section>
+  <p id="siteLinks" hidden><a href="./">Back to the dashboard</a> <button type="button" id="forget">Change saved code</button></p>
 </main>
 <script>
 'use strict';
 const q = new URLSearchParams(location.hash.slice(1));
-const topic = q.get('o') || '', id = q.get('id') || '', key = q.get('k') || '';
+const site = q.get('from') === 'site', id = q.get('id') || '', key = q.get('k') || '', opened = Date.now();
+const STORE = 'top4-orders';
+/** @typedef {{o: string, c: string}} Saved */
+/** @returns {Saved} */
+function saved() { try { const x = JSON.parse(localStorage.getItem(STORE) || '{}'); return { o: String(x.o || ''), c: String(x.c || '') }; } catch (e) { return { o: '', c: '' }; } }
+/** @param {Saved} x */
+function keep(x) { try { localStorage.setItem(STORE, JSON.stringify(x)); return true; } catch (e) { return false; } }
+let mine = saved();
+let topic = site ? mine.o : (q.get('o') || '');
 const side = q.get('side') || '', entry = Number(q.get('e')), stop = Number(q.get('s')), target = q.has('t') ? Number(q.get('t')) : NaN;
 const el = (i) => document.getElementById(i);
 const money = (n) => Number.isFinite(n) ? n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : 'none';
 function say(text, kind) { const s = el('say'); s.textContent = text; s.className = kind || ''; s.hidden = false; }
 
-const good = /^[\w-]{6,64}$/.test(topic) && /^(GH1|GM30|SBO|GH4)\/[\w.:+-]+$/.test(id) && /^[0-9a-f]{24}$/.test(key) && (side === 'buy' || side === 'sell');
-if (!good) say('Open this page with the "Change price" button in a trade alert.');
+const topicOk = (x) => /^[\w-]{6,64}$/.test(x);
+const good = (site || (topicOk(topic) && /^[0-9a-f]{24}$/.test(key))) && /^(GH1|GM30|SBO|GH4)\/[\w.:+-]+$/.test(id) && (side === 'buy' || side === 'sell');
+if (!good) say('Open this page with the "Change price" button of a trade, in an alert or on the dashboard.');
 else {
   const dir = side === 'buy' ? 1 : -1;
-  el('form').hidden = false;
+  if (!site && topic !== mine.o) keep({ o: topic, c: '' });            // so the dashboard needs only the code
+  const show = () => { const need = site && !(topicOk(mine.o) && mine.c); el('setup').hidden = !need; el('form').hidden = need; if (need) el('oIn').value = mine.o; };
+  el('setup').addEventListener('submit', (ev) => {
+    ev.preventDefault();
+    const o = el('oIn').value.trim().replace(/^(https?:\/\/)?ntfy\.sh\//, ''), c = el('cIn').value.trim();
+    if (!/^top4-orders-[\w-]+$/.test(o)) return say('The topic must be the full name that starts with top4-orders-.', 'bad');
+    if (!/^\S{4,}$/.test(c)) return say('Enter your code.', 'bad');
+    mine = { o, c }; topic = o; el('cIn').value = '';
+    say(keep(mine) ? 'Saved. Tap Status first to test it.' : 'This browser cannot save it. It works until you close this page.', 'ok');
+    show();
+  });
+  el('forget').addEventListener('click', () => { mine = { o: mine.o, c: '' }; keep(mine); el('say').hidden = true; show(); });
+  show();
+  if (site) { el('siteLinks').hidden = false; el('when').textContent = 'Prices from the dashboard. They can be up to 2 minutes old.'; }
   el('name').textContent = id.split('/')[0] + ' ' + side;
   el('entry').textContent = money(entry); el('stop').textContent = money(stop); el('target').textContent = money(target);
   el('stopHint').textContent = dir > 0 ? 'Above ' + money(stop) + ' and below the gold price now' : 'Below ' + money(stop) + ' and above the gold price now';
   el('targetHint').textContent = dir > 0 ? 'Above the gold price now' : 'Below the gold price now';
   el('targetSteps').hidden = !Number.isFinite(target);
   const buttons = [...document.querySelectorAll('button')];
+  /** The same order as text, for the typed way (code first). */
+  function typed(what, value) {
+    const slot = id.split('/')[0];
+    if (what === 'status') return 'status';
+    if (what === 'close') return 'close ' + slot;
+    if (what === 'entry') return slot + ' stop entry';
+    if (what === 'stop_by') return `${slot} stop ${(stop + dir * Number(value)).toFixed(2)}`;
+    if (what === 'target_by') return `${slot} target ${(target - dir * Number(value)).toFixed(2)}`;
+    return `${slot} ${what} ${value}`;
+  }
   async function send(what, value) {
+    if (site && what !== 'status' && Date.now() - opened > 600000) return say('This page is more than 10 minutes old. Go back to the dashboard and open it again.', 'bad');
     buttons.forEach((b) => { b.disabled = true; });
     say('Sending…');
     try {
-      const r = await fetch('https://ntfy.sh/' + topic, { method: 'POST', body: ['f', id, what, value, key].join(' '), referrerPolicy: 'no-referrer' });
+      const r = await fetch('https://ntfy.sh/' + topic, { method: 'POST', body: site ? `${mine.c} ${typed(what, value)}` : ['f', id, what, value, key].join(' '), referrerPolicy: 'no-referrer' });
       if (!r.ok) throw new Error(String(r.status));
       say('Sent. The bot answers in your ntfy alerts in a few seconds.', 'ok');
       el('stopIn').value = ''; el('targetIn').value = '';
@@ -95,6 +141,7 @@ else {
     send(what, text);
   }));
 }
+window.addEventListener('hashchange', () => location.reload());
 </script>
 </body>
 </html>

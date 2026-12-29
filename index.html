@@ -151,6 +151,9 @@
   .row input { flex: 1 1 260px; padding: 9px 12px; border: 1.5px solid var(--ink); border-radius: var(--radius-sm); background: var(--field); }
   .btn { padding: 9px 16px; border: 1.5px solid var(--ink); border-radius: var(--radius-sm); background: var(--ink); color: var(--sheet); font-weight: 700; cursor: pointer; }
   .btn.ghost { background: transparent; color: var(--ink); }
+  a.btn { display: inline-block; text-decoration: none; }
+  .s-trade { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 12px 0 0; margin-top: 12px; border-top: 1px solid var(--rule); }
+  .s-trade p { margin: 0; } .s-trade .btn { padding: 11px 16px; }
   .alert { border: 1.5px solid var(--stop); color: var(--stop); background: var(--field); border-radius: var(--radius-sm); padding: 10px 14px; margin: 16px 0 0; }
   footer { color: var(--muted); font-size: .85rem; margin-top: 28px; display: flex; gap: 14px; flex-wrap: wrap; justify-content: space-between; }
   .errors li { color: var(--stop); font-size: .88rem; }
@@ -438,6 +441,7 @@
           <div class="kpi"><div class="k">Max drawdown</div><div class="v" id="s-dd">–</div><div class="s">biggest fall, closed</div></div>
           <div class="kpi"><div class="k">Balance</div><div class="v" id="s-bal">–</div><div class="s">Equity <span id="s-nav">–</span></div></div>
         </div>
+        <div id="s-trades"></div>
         <div class="more" id="more-s" hidden>
           <dl class="info" id="sub-s"><div><dt>Status</dt><dd>Waiting for data…</dd></div></dl>
           <div class="how" role="group" aria-label="How the TOP4 Bot works"><button type="button" class=main data-how="top4">How it works</button><button type="button" data-how="GH1">GH1</button><button type="button" data-how="GM30">GM30</button><button type="button" data-how="SBO">SBO</button><button type="button" data-how="GH4">GH4</button></div>
@@ -860,7 +864,7 @@
  *   closed?: AgentClosedJSON[], totals?: TotalsJSON, daily?: DayJSON[], by_setup?: GroupJSON[], equity?: EquityJSON[]}} AgentStatus
  *
  * RSI, VWAP, Gaussian Filter strat_status.json (stratbot/run.py).
- * @typedef {{trade_id: string, strategy: string, tf?: string, symbol?: string, side: string, entry: number, stop: number, target?: number, unrealized: number, open_time: string, updates: UpdateJSON[]}} SOpenJSON
+ * @typedef {{trade_id: string, strategy: string, tf?: string, symbol?: string, side: string, entry: number, stop: number, target?: number, tp?: number, unrealized: number, open_time: string, updates: UpdateJSON[]}} SOpenJSON
  * @typedef {{trade_id: string, strategy: string, tf?: string, symbol?: string, side: string, open_time: string, close_time: string, entry: number, exit: number, reason: string, pl: number}} SClosedJSON
  * @typedef {{code: string, name: string, last_check: string, trades: number, wins: number, net: number}} SStratJSON
  * @typedef {{time: string, strategy: string, action: string, detail: string}} SEventJSON
@@ -870,7 +874,7 @@
  *
  * One row for the shared tables.
  * @typedef {{bot: string, strategy: string, tf: string, instrument: string, side: string, open_time: string, close_time: string,
- *   entry: number, exit: number, stop: number, tp: string, pl: number, reason: string, updates: UpdateJSON[]}} Row
+ *   entry: number, exit: number, stop: number, tp: string, pl: number, reason: string, updates: UpdateJSON[], edit?: string}} Row
  * @typedef {{content: string, truncated: boolean, raw_url: string}} GistFile
  * @typedef {{files: Object<string, GistFile>}} GistJSON
  * @typedef {{title: string, lead: string, html: string}} HowJSON
@@ -1329,6 +1333,9 @@ function render(d) {
   $('t-open').textContent = tb ? String(tb.open_trades.length) : '–';
   setMoney('t-opl', tb ? tb.open_trades.reduce((t, x) => t + x.unrealized, 0) : null);
 
+  $('s-trades').innerHTML = s ? s.open_trades.map((x) => `<div class="s-trade"><p><b>${esc(x.strategy)}</b> ${side(x.side)} at ${px(x.entry, 'XAU_USD')}, now <b class="${plCls(x.unrealized)}">${money(x.unrealized)}</b><br>
+    <span class="when">Stop ${px(x.stop, 'XAU_USD')}, target ${x.tp ? px(x.tp, 'XAU_USD') : 'none'}</span></p><a class="btn ghost" href="${esc(orderLink(x))}">Change price</a></div>`).join('') : '';
+
   // ---- shared tables ----
   openRows = [];
   if (a) for (const x of aOpen) openRows.push({ bot: 'a', strategy: x.setup, tf: '', instrument: x.instrument, side: x.side, open_time: x.open_time,
@@ -1336,7 +1343,7 @@ function render(d) {
     updates: x.updates || [] });
   if (s) for (const x of s.open_trades) openRows.push({ bot: 's', strategy: x.strategy, tf: x.tf || 'M5', instrument: x.symbol || 'XAU_USD',
     side: x.side, open_time: x.open_time, close_time: '', entry: x.entry, exit: 0, stop: x.stop, tp: x.tp ? px(x.tp, 'XAU_USD') : 'none (lock / trail / line turn / Friday 16:45 NY)',
-    pl: x.unrealized, reason: '', updates: x.updates || [] });
+    pl: x.unrealized, reason: '', updates: x.updates || [], edit: orderLink(x) });
   if (pb) for (const x of pb.open_trades) openRows.push({ bot: 'p', strategy: 'PAB', tf: x.tf || '', instrument: x.symbol || 'XAU_USD',
     side: x.side, open_time: x.open_time, close_time: '', entry: x.entry, exit: 0, stop: x.stop,
     tp: x.target ? `${px(x.target, x.symbol || 'XAU_USD')} (3R)` : '—', pl: x.unrealized, reason: '', updates: x.updates || [] });
@@ -1388,6 +1395,12 @@ const botTag = (b) => b === 'a' ? `<span class="tag a">${BOT_A}</span>` : (b ===
   : (b === 't' ? `<span class="tag t">${BOT_T}</span>` : `<span class="tag p">${BOT_P}</span>`));
 
 /** @type {Set<string>} */ const openSet = new Set();
+/** Link to the price page for one open TOP4 trade. It holds no key: the page uses the code saved in this browser. @param {SOpenJSON} x */
+function orderLink(x) {
+  /** @type {Record<string, string>} */ const q = { from: 'site', id: `${x.strategy}/${x.trade_id}`, side: x.side, e: x.entry.toFixed(2), s: x.stop.toFixed(2) };
+  if (x.tp) q.t = x.tp.toFixed(2);
+  return 'order.html#' + new URLSearchParams(q).toString();
+}
 function renderOpen() {
   fillOpenFilters();
   xlSet('open', OPEN_COLS, 'open', -1, renderOpen, openRows.filter(passOpen));
@@ -1410,7 +1423,7 @@ function renderOpen() {
       <div><div class="k">Take profit</div><div class="v">${esc(r.tp || '—')}</div></div>
       <div><div class="k">Open P/L</div><div class="v ${plCls(r.pl)}">${money(r.pl)}</div></div></div>
       ${r.updates.length ? `<b>Updates</b><ol>${r.updates.map((u) => `<li><span class="when">${localTime(u.time)}</span> ${esc(u.text)}</li>`).join('')}</ol>` : '<span class="when">No updates yet.</span>'}
-      ${r.reason ? `<p class="when">${esc(r.reason)}</p>` : ''}</td></tr>`;
+      ${r.reason ? `<p class="when">${esc(r.reason)}</p>` : ''}${r.edit ? `<p><a class="btn ghost" href="${esc(r.edit)}">Change price</a></p>` : ''}</td></tr>`;
   }).join('')
     : `<tr><td colspan="10" class="empty">${openRows.length ? 'No open trades match these filters.' : 'No open trades in any bot.'}</td></tr>`;
 }

@@ -1793,7 +1793,7 @@ const BC_LINES = {
 };
 const BC_TEXT = {
   t: ['Strategy Bot · bot chart', 'The Strategy Bot does not send chart files yet. Use the Live chart page; its trades are in the tables above.'],
-  s: ['TOP4 Bot · bot chart', 'The exact lines and signals of the bot rules, sent by the bot itself after each closed candle. Yellow arrow = rule signal, grey dot = turn blocked by a filter (tap or hover to see why), green / red arrow = real trade. H1 shows GH1 and SBO, M30 shows GM30, H4 shows GH4.'],
+  s: ['TOP4 Bot · bot chart', 'The exact lines and signals of the bot rules, sent by the bot itself after each closed candle. Yellow arrow = rule signal, grey dot = no trade, blocked by a filter or a trade was already running (tap or hover to see why), green / red arrow = real trade. H1 shows GH1 and SBO, M30 shows GM30, H4 shows GH4.'],
   p: ['Price Action Bot · bot chart', 'Bid candles with the levels this bot reads (BOS-20 and Pivot-5 swing highs / lows), worked out by the bot itself. Entries ▲▼, exits ● and trade boxes (green profit, red loss).'],
   a: ['Trade Agent · bot chart', 'Candles with the agent\'s entries ▲▼, exits ● and trade boxes (green profit, red loss). Trades on other timeframes show when you pick their timeframe.'],
 };
@@ -1985,12 +1985,24 @@ function drawBotChart() {
   }
   // the bot's own rule signals, and the levels of the open trades
   /** @type {Object<number, SignalJSON[]>} */ const sigAt = {};
+  // SBO holds one trade: a new breakout while the last one still runs (stop, target or 20 candles) is a repeat, not a second trade
+  /** @type {Set<number>} */ const repeats = new Set();
+  const top = (d.lines && d.lines.BOXT) || [], bot = (d.lines && d.lines.BOXB) || [];
+  let busy = -1;
+  for (const g of (d.signals || []).filter((x) => x.s === 'SBO')) {
+    const i = barAt(d.t, g.t); if (i < 0) continue;
+    if (i < busy) { repeats.add(g.t); continue; }
+    const buy = g.side === 'buy', stop = buy ? bot[i] : top[i], goal = d.c[i] + (buy ? 2 : -2) * (top[i] - bot[i]);
+    let k = i + 1;
+    while (k < d.t.length && k < i + 20 && !(buy ? d.l[k] <= stop || d.h[k] >= goal : d.h[k] >= stop || d.l[k] <= goal)) k += 1;
+    busy = k;
+  }
   if (bcSignals) for (const g of d.signals || []) {
     if (bcStrat && g.s !== bcStrat) continue;
     const i = barAt(d.t, g.t); if (i < 0 || d.t[i] !== g.t) continue;
     (sigAt[i] || (sigAt[i] = [])).push(g);
-    const buy = g.side === 'buy';
-    marks.push(g.ok ? { time: T(g.t), position: buy ? 'belowBar' : 'aboveBar', color: '#E0A526', shape: buy ? 'arrowUp' : 'arrowDown', text: `${g.s} ${g.side}` }
+    const buy = g.side === 'buy', rep = g.s === 'SBO' && repeats.has(g.t);
+    marks.push(rep ? { time: T(g.t), position: buy ? 'belowBar' : 'aboveBar', color: '#8593A3', shape: 'circle', text: '' } : g.ok ? { time: T(g.t), position: buy ? 'belowBar' : 'aboveBar', color: '#E0A526', shape: buy ? 'arrowUp' : 'arrowDown', text: `${g.s} ${g.side}` }
       : { time: T(g.t), position: buy ? 'belowBar' : 'aboveBar', color: '#8593A3', shape: 'circle', text: '' });
   }
   if (bcBot === 's') for (const x of openRows) {
@@ -2009,7 +2021,7 @@ function drawBotChart() {
     const b = at[i];
     const tx = b ? [...b.buy.map((x) => `<b style="color:#2BB673">BUY</b> ${esc(x.strategy)} at ${x.entry}`), ...b.sell.map((x) => `<b style="color:#F0503C">SELL</b> ${esc(x.strategy)} at ${x.entry}`),
       ...b.exit.map((x) => `<b>EXIT</b> ${esc(x.strategy)} ${x.side} at ${x.exit} → <span class="${plCls(x.pl)}">${money(x.pl)}</span> (${esc(x.reason)})`)].join('<br>') : '';
-    const gx = (sigAt[i] || []).map((g) => `<b style="color:#E0A526">${esc(g.s)} ${esc(g.side)}</b> ${g.ok ? 'signal (enters at the next candle)' : 'turn blocked: ' + esc(g.why)}`).join('<br>');
+    const gx = (sigAt[i] || []).map((g) => `<b style="color:#E0A526">${esc(g.s)} ${esc(g.side)}</b> ${g.s === 'SBO' && repeats.has(g.t) ? 'breakout again: no new trade, one is already running' : g.ok ? 'signal (enters at the next candle)' : 'turn blocked: ' + esc(g.why)}`).join('<br>');
     $('bc-tip').innerHTML = `${localTime(new Date(d.t[i] * 1000).toISOString())} · O ${d.o[i]} H ${d.h[i]} L ${d.l[i]} C ${d.c[i]}${lv ? '<br>' + lv : ''}${gx ? '<br>' + gx : ''}${tx ? '<br>' + tx : ''}`;
   });
   const last = d.t.length - 1, up = bcBot === 't' ? (bcFiles.trendLive ? bcFiles.trendLive.updated : (bcFiles.trend ? bcFiles.trend.updated : '')) : (bcFiles.botLive[bcBot] ? (/** @type {BotChartJSON} */ (bcFiles.botLive[bcBot])).updated : ((bcFiles.bot[bcBot] || { updated: '' }).updated));

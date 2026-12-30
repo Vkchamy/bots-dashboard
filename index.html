@@ -774,7 +774,7 @@
       <p class="hint" id="bc-hint"></p>
       <div class="chips" id="bc-mkt"></div>
       <div class="chips" id="bc-tf"><span class="hint" style="margin:4px 4px 0 0">Timeframe</span>
-        <button type="button" data-v="M5" class="on">M5</button><button type="button" data-v="M15">M15</button><button type="button" data-v="H1">H1</button></div>
+        <button type="button" data-v="M5" class="on">M5</button><button type="button" data-v="M15">M15</button><button type="button" data-v="M30">M30</button><button type="button" data-v="H1">H1</button><button type="button" data-v="H4">H4</button></div>
       <div class="chips" id="bc-strat"></div>
       <div class="chips" id="bc-legend"></div>
       <div id="bchart" style="height:62vh; min-height:440px; border:1px solid var(--rule); border-radius:8px; overflow:hidden; position:relative"></div>
@@ -874,7 +874,7 @@
  *
  * One row for the shared tables.
  * @typedef {{bot: string, strategy: string, tf: string, instrument: string, side: string, open_time: string, close_time: string,
- *   entry: number, exit: number, stop: number, tp: string, pl: number, reason: string, updates: UpdateJSON[], edit?: string}} Row
+ *   entry: number, exit: number, stop: number, tp: string, pl: number, reason: string, updates: UpdateJSON[], edit?: string, target?: number}} Row
  * @typedef {{content: string, truncated: boolean, raw_url: string}} GistFile
  * @typedef {{files: Object<string, GistFile>}} GistJSON
  * @typedef {{title: string, lead: string, html: string}} HowJSON
@@ -1343,7 +1343,7 @@ function render(d) {
     updates: x.updates || [] });
   if (s) for (const x of s.open_trades) openRows.push({ bot: 's', strategy: x.strategy, tf: x.tf || 'M5', instrument: x.symbol || 'XAU_USD',
     side: x.side, open_time: x.open_time, close_time: '', entry: x.entry, exit: 0, stop: x.stop, tp: x.tp ? px(x.tp, 'XAU_USD') : 'none (lock / trail / line turn / Friday 16:45 NY)',
-    pl: x.unrealized, reason: '', updates: x.updates || [], edit: orderLink(x) });
+    pl: x.unrealized, reason: '', updates: x.updates || [], edit: orderLink(x), target: x.tp || 0 });
   if (pb) for (const x of pb.open_trades) openRows.push({ bot: 'p', strategy: 'PAB', tf: x.tf || '', instrument: x.symbol || 'XAU_USD',
     side: x.side, open_time: x.open_time, close_time: '', entry: x.entry, exit: 0, stop: x.stop,
     tp: x.target ? `${px(x.target, x.symbol || 'XAU_USD')} (3R)` : '—', pl: x.unrealized, reason: '', updates: x.updates || [] });
@@ -1698,7 +1698,7 @@ function applyRoute() {
   const board = $('board'), foot = /** @type {HTMLElement} */ (board.querySelector('footer'));
   const blocks = ['pagehead', 'kpis', 'cards', 'insight', 'slots-panel', 'sides-panel', 'tr-view', 'fold-kpi', 'open-panel', 'rank-panel', 'fold-closed', 'research', 'archive', 'funding', 'live-panel', 'bchart-panel', ...Object.values(BOT_FOLD)];
   /** @type {string[]} */ let show;
-  if (route.name === 'bot') show = ['pagehead', 'cards', 'insight', 'slots-panel', 'sides-panel', 'live-panel', BOT_FOLD[/** @type {'a'|'s'|'p'|'t'} */ (route.bot)], 'open-panel', 'rank-panel', 'fold-closed'];
+  if (route.name === 'bot') show = ['pagehead', 'cards', ...(route.bot === 's' ? ['bchart-panel'] : []), 'insight', 'slots-panel', 'sides-panel', 'live-panel', BOT_FOLD[/** @type {'a'|'s'|'p'|'t'} */ (route.bot)], 'open-panel', 'rank-panel', 'fold-closed'];
   else if (route.name === 'strategies') show = ['pagehead', 'rank-panel'];
   else if (route.name === 'trades') show = ['pagehead', 'tr-view', ...(trView === 'closed' ? [] : ['open-panel']), ...(trView === 'open' ? [] : ['fold-closed'])];
   else if (route.name === 'research') show = ['pagehead', 'research'];
@@ -1734,7 +1734,7 @@ function applyRoute() {
   if (route.name === 'funding') renderFunding();
   if (route.name === 'live' || route.name === 'bot') liveChart(liveSym);
   if (route.name !== 'bot' && $('bchart-panel').classList.contains('bc-max')) bcFull(false);
-  if (route.name === 'bot') { if (bcBot !== route.bot) { bcBot = route.bot; bcStrat = ''; bcMkt = ''; bcDrawn = ''; } botChartStart(); } else botChartStop();
+  if (route.name === 'bot') { if (bcBot !== route.bot) { bcBot = route.bot; bcStrat = ''; bcMkt = ''; bcDrawn = ''; bcTf = bcBot === 's' ? 'H1' : 'M5'; } botChartStart(); } else botChartStop();
   window.scrollTo(0, 0);
 }
 window.addEventListener('hashchange', applyRoute);
@@ -1757,7 +1757,8 @@ document.querySelectorAll('section.panel > h2').forEach((h, i) => {
 // Each bot writes its OWN chart files with its own code (one bot, one chart):
 //   Trend Bot: trend_chart.json (full, every 30 min or on a trade, with its trades) + trend_chart_live.json (last 3 candles, every minute)
 //   others:    <prefix>_chart.json (full, hourly) + <prefix>_chart_live.json (last 3 candles, every minute), lines worked out by the bot itself
-/** @typedef {{t: number[], o: number[], h: number[], l: number[], c: number[], v?: number[], forming: boolean, lines?: Object<string, number[]>, up?: Object<string, number[]>, chop?: number[]}} TfChartJSON */
+/** @typedef {{t: number[], o: number[], h: number[], l: number[], c: number[], v?: number[], forming: boolean, lines?: Object<string, number[]>, up?: Object<string, number[]>, chop?: number[], signals?: SignalJSON[]}} TfChartJSON */
+/** One signal of the TOP4 bot: ok = all filters agreed, why = what blocked it. @typedef {{t: number, s: string, side: string, ok: boolean, why: string}} SignalJSON */
 /** @typedef {{strategy: string, side: string, open_time: string, close_time: string, entry: number, exit: number, pl: number, reason: string, tf?: string}} ChartTradeJSON */
 /** @typedef {{updated: string, symbol: string, tfs: Object<string, TfChartJSON>, trades: ChartTradeJSON[]}} TrendChartJSON */
 /** @typedef {{updated: string, trend: Object<string, TfChartJSON>}} TrendLiveJSON */
@@ -1775,11 +1776,12 @@ const BC_LINES = {
     { name: 'EMA5', label: 'EMA 5', color: '#B38CFF', width: 1, strategies: ['TRE01'] },
   ],
   s: [
-    { name: 'EMA9', label: 'EMA 9', color: '#3D8BFD', width: 2, strategies: ['S01', 'S02'] },
-    { name: 'EMA21', label: 'EMA 21', color: '#FF8A3D', width: 2, strategies: ['S01'] },
-    { name: 'GAUSS', label: 'Gaussian 50/14', color: '#2BB673', width: 2, strategies: ['GAU'] },
-    { name: 'VWAP', label: 'VWAP (17:00 NY)', color: '#E0A526', width: 2, strategies: ['S02'] },
-    { name: 'RSI', label: 'RSI 14 (bottom)', color: '#B38CFF', width: 1, strategies: ['S01'], scale: 'rsi' },
+    { name: 'GAUSS', label: 'Gaussian 50/14 (green up, red down)', color: '#2BB673', upColor: '#2BB673', downColor: '#F0503C', width: 3, strategies: ['GH1', 'GM30'] },
+    { name: 'E200', label: 'H1 EMA 200', color: '#3D8BFD', width: 2, strategies: ['GH1', 'GM30'] },
+    { name: 'H4E50', label: 'H4 EMA 50', color: '#B38CFF', width: 2, strategies: ['GH1', 'GM30'], step: true },
+    { name: 'BOXT', label: 'SBO box (gold = sideways, trade allowed)', color: '#E0A526', upColor: '#E0A526', downColor: '#44505E', width: 2, strategies: ['SBO'], step: true },
+    { name: 'BOXB', label: 'SBO box bottom', color: '#E0A526', upColor: '#E0A526', downColor: '#44505E', width: 2, strategies: ['SBO'], step: true },
+    { name: 'GAUSS4', label: 'Gaussian 35/9.8 (green up, red down)', color: '#2BB673', upColor: '#2BB673', downColor: '#F0503C', width: 3, strategies: ['GH4'] },
   ],
   p: [
     { name: 'B20H', label: 'BOS-20 high', color: '#3D8BFD', width: 2, strategies: [], step: true },
@@ -1791,11 +1793,11 @@ const BC_LINES = {
 };
 const BC_TEXT = {
   t: ['Strategy Bot · bot chart', 'The Strategy Bot does not send chart files yet. Use the Live chart page; its trades are in the tables above.'],
-  s: ['TOP4 Bot · bot chart', 'The TOP4 Bot does not send chart files yet. Use the Live chart; its trades are in the tables.'],
+  s: ['TOP4 Bot · bot chart', 'The exact lines and signals of the bot rules, sent by the bot itself after each closed candle. Yellow arrow = rule signal, grey dot = turn blocked by a filter (tap or hover to see why), green / red arrow = real trade. H1 shows GH1 and SBO, M30 shows GM30, H4 shows GH4.'],
   p: ['Price Action Bot · bot chart', 'Bid candles with the levels this bot reads (BOS-20 and Pivot-5 swing highs / lows), worked out by the bot itself. Entries ▲▼, exits ● and trade boxes (green profit, red loss).'],
   a: ['Trade Agent · bot chart', 'Candles with the agent\'s entries ▲▼, exits ● and trade boxes (green profit, red loss). Trades on other timeframes show when you pick their timeframe.'],
 };
-let bcBot = '', bcTf = 'M5', bcStrat = '', bcMkt = 'XAU_USD', bcTimer = 0, bcDrawn = '', bcLabels = false, bcBoxes = true;
+let bcBot = '', bcTf = 'M5', bcStrat = '', bcMkt = 'XAU_USD', bcTimer = 0, bcDrawn = '', bcLabels = false, bcBoxes = true, bcSignals = true;
 /** @type {Set<string>} */ const bcHidden = new Set();
 /** @type {{trend: TrendChartJSON|null, trendLive: TrendLiveJSON|null, bot: Object<string, BotChartJSON|null>, botLive: Object<string, BotChartJSON|null>, botAt: Object<string, number>}} */
 const bcFiles = { trend: null, trendLive: null, bot: {}, botLive: {}, botAt: {} };
@@ -1830,7 +1832,7 @@ async function botChartStart() {
       const [full, live] = await Promise.all([gzJson(owner, id, 'trend_chart.json'), gzJson(owner, id, 'trend_chart_live.json')]);
       bcFiles.trend = /** @type {TrendChartJSON|null} */ (full); bcFiles.trendLive = /** @type {TrendLiveJSON|null} */ (live);
     } else {
-      const needFull = !bcFiles.bot[bcBot] || Date.now() - (bcFiles.botAt[bcBot] || 0) > 10 * 60000;
+      const needFull = !bcFiles.bot[bcBot] || Date.now() - (bcFiles.botAt[bcBot] || 0) > (bcBot === 's' ? 2 : 10) * 60000;
       const [full, live] = await Promise.all([needFull ? gzJson(owner, id, `${pre}_chart.json`) : Promise.resolve(bcFiles.bot[bcBot]), gzJson(owner, id, `${pre}_chart_live.json`)]);
       bcFiles.bot[bcBot] = /** @type {BotChartJSON|null} */ (full); bcFiles.botLive[bcBot] = /** @type {BotChartJSON|null} */ (live);
       if (needFull) bcFiles.botAt[bcBot] = Date.now();
@@ -1881,6 +1883,7 @@ function bcRowTf(r) {
 }
 /** strategy chips, market chips and legend */
 function bcControls() {
+  for (const x of $('bc-tf').querySelectorAll('button')) { const v = x.getAttribute('data-v') || ''; x.classList.toggle('on', v === bcTf); x.hidden = bcBot === 's' ? v === 'M5' || v === 'M15' : v === 'M30' || v === 'H4'; }
   const mk = bcBot === 't' ? ['XAU_USD'] : Array.from(new Set(['XAU_USD'].concat(allRows.concat(openRows).filter((r) => r.bot === bcBot).map((r) => r.instrument)))).filter((m) => !bcFiles.bot[bcBot] || (/** @type {BotChartJSON} */ (bcFiles.bot[bcBot])).markets[m]);
   if (!bcMkt || !mk.includes(bcMkt)) {   // start on the market this bot traded most (gold when tied)
     /** @type {Object<string, number>} */ const n = {};
@@ -1888,13 +1891,15 @@ function bcControls() {
     bcMkt = mk.slice().sort((x, y) => (n[y] || 0) - (n[x] || 0))[0] || 'XAU_USD';
   }
   $('bc-mkt').innerHTML = mk.length > 1 ? '<span class="hint" style="margin:4px 4px 0 0">Market</span>' + mk.map((m) => `<button type="button" data-v="${m}" class="${m === bcMkt ? 'on' : ''}">${m.replace('_', '/')}</button>`).join('') : '';
-  const st = bcBot === 't' ? ['HAT01', 'MAMA01', 'TRE01'] : Array.from(new Set(allRows.concat(openRows).filter((r) => r.bot === bcBot).map((r) => r.strategy))).sort();
+  const st = bcBot === 't' ? ['HAT01', 'MAMA01', 'TRE01'] : bcBot === 's' ? ['GH1', 'GM30', 'SBO', 'GH4'] : Array.from(new Set(allRows.concat(openRows).filter((r) => r.bot === bcBot).map((r) => r.strategy))).sort();
   $('bc-strat').innerHTML = '<span class="hint" style="margin:4px 4px 0 0">Strategy</span>' + [''].concat(st).map((x) => `<button type="button" data-v="${esc(x)}" class="${x === bcStrat ? 'on' : ''}">${x ? esc(x) : 'All'}</button>`).join('');
-  const lines = (BC_LINES[bcBot] || []).filter((ln) => !bcStrat || !ln.strategies.length || ln.strategies.includes(bcStrat));
+  const have = bcSeries();
+  const lines = (BC_LINES[bcBot] || []).filter((ln) => (bcBot !== 's' || (ln.name !== 'BOXB' && have && have.lines && have.lines[ln.name]))).filter((ln) => !bcStrat || !ln.strategies.length || ln.strategies.includes(bcStrat));
   const tog = (/** @type {string} */ k, /** @type {string} */ label, /** @type {string} */ col, /** @type {boolean} */ on) =>
     `<button type="button" data-l="${k}" class="${on ? 'on' : ''}" style="${on ? `background:${col};border-color:${col};color:#0C1219` : ''}">${esc(label)}</button>`;
   $('bc-legend').innerHTML = lines.map((ln) => tog(ln.name, ln.label, ln.color, !bcHidden.has(ln.name))).join('')
     + (bcBot === 't' && (!bcStrat || bcStrat === 'TRE01') ? tog('CHOP', 'CHOP-01 zone', '#c13ac1', !bcHidden.has('CHOP')) : '')
+    + (bcBot === 's' ? tog('#signals', 'Rule signals', '#E0A526', bcSignals) : '')
     + tog('#boxes', 'Trade boxes', '#8593A3', bcBoxes) + tog('#labels', 'Labels on chart', '#8593A3', bcLabels);
 }
 function drawBotChart() {
@@ -1903,7 +1908,7 @@ function drawBotChart() {
   const box = $('bchart');
   if (!d || !d.t.length) {
     if (bcChart) { /** @type {{remove: () => void}} */ (/** @type {unknown} */ (bcChart.chart)).remove(); bcChart = null; }
-    box.innerHTML = `<p class="empty" style="padding:16px">No ${bcTf} chart data yet for this bot. It appears about 1 minute after this bot's updated version (with botchart.py / chartfeed.py) starts on the VM.</p>`;
+    box.innerHTML = `<p class="empty" style="padding:16px">No ${bcTf} chart data yet for this bot. It appears about 1 minute after this bot's updated version starts on the VM${bcBot === 's' ? ' (TOP4 bot v9)' : ''}.</p>`;
     $('bc-note').textContent = ''; return;
   }
   const LWC = /** @type {{createChart: (el: HTMLElement, o: Object<string, unknown>) => {[k: string]: Function}, CrosshairMode: {Normal: number}}} */ (/** @type {unknown} */ (window)['LightweightCharts']);
@@ -1932,7 +1937,7 @@ function drawBotChart() {
   chart.priceScale('right').applyOptions({ scaleMargins: { top: 0.06, bottom: hasRsi ? 0.26 : 0.06 } });
   for (const ln of (BC_LINES[bcBot] || [])) {
     const arr = d.lines ? d.lines[ln.name] : undefined;
-    if (!arr || bcHidden.has(ln.name) || (bcStrat && ln.strategies.length && !ln.strategies.includes(bcStrat))) continue;
+    if (!arr || bcHidden.has(ln.name === 'BOXB' ? 'BOXT' : ln.name) || (bcStrat && ln.strategies.length && !ln.strategies.includes(bcStrat))) continue;
     const opt = { color: ln.color, lineWidth: ln.width, lineType: ln.step ? 1 : 0, priceLineVisible: false, lastValueVisible: ln.scale !== 'rsi', crosshairMarkerVisible: false };
     const s = chart.addLineSeries(ln.scale ? Object.assign({ priceScaleId: ln.scale }, opt) : opt);
     if (ln.scale === 'rsi') {
@@ -1978,24 +1983,40 @@ function drawBotChart() {
     if (b.sell.length) marks.push({ time, position: 'aboveBar', color: '#F0503C', shape: 'arrowDown', text: bcLabels ? `SELL ${nm(b.sell)}` : (b.sell.length > 1 ? String(b.sell.length) : '') });
     if (b.exit.length) { const pl = b.exit.reduce((t, x) => t + x.pl, 0); marks.push({ time, position: 'aboveBar', color: pl > 0 ? '#2BB673' : '#F0503C', shape: 'circle', text: bcLabels ? money(pl) : '' }); }
   }
+  // the bot's own rule signals, and the levels of the open trades
+  /** @type {Object<number, SignalJSON[]>} */ const sigAt = {};
+  if (bcSignals) for (const g of d.signals || []) {
+    if (bcStrat && g.s !== bcStrat) continue;
+    const i = barAt(d.t, g.t); if (i < 0 || d.t[i] !== g.t) continue;
+    (sigAt[i] || (sigAt[i] = [])).push(g);
+    const buy = g.side === 'buy';
+    marks.push(g.ok ? { time: T(g.t), position: buy ? 'belowBar' : 'aboveBar', color: '#E0A526', shape: buy ? 'arrowUp' : 'arrowDown', text: `${g.s} ${g.side}` }
+      : { time: T(g.t), position: buy ? 'belowBar' : 'aboveBar', color: '#8593A3', shape: 'circle', text: '' });
+  }
+  if (bcBot === 's') for (const x of openRows) {
+    if (x.bot !== 's' || bcRowTf(x) !== bcTf || (bcStrat && x.strategy !== bcStrat)) continue;
+    const lv = (/** @type {number} */ price, /** @type {string} */ color, /** @type {string} */ title) => candles.createPriceLine({ price, color, lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: `${x.strategy} ${title}` });
+    lv(x.entry, '#E3EAF2', `${x.side} entry`); if (x.stop) lv(x.stop, '#F0503C', 'stop'); if (x.target) lv(x.target, '#2BB673', 'target');
+  }
   marks.sort((a, b) => a.time - b.time);
   candles.setMarkers(marks);
-  if (prevRange) chart.timeScale().setVisibleLogicalRange(prevRange); else chart.timeScale().setVisibleLogicalRange({ from: d.t.length - 140, to: d.t.length + 5 });
+  if (prevRange) chart.timeScale().setVisibleLogicalRange(prevRange); else chart.timeScale().setVisibleLogicalRange({ from: d.t.length - Math.max(45, Math.min(140, Math.round(box.clientWidth / 8))), to: d.t.length + 5 });
   // hover: candle values, line values and the trades on that candle
   chart.subscribeCrosshairMove((/** @type {{time?: number}} */ p) => {
     if (!p || p.time === undefined) { $('bc-tip').innerHTML = ''; return; }
     const i = d.t.indexOf(p.time - off); if (i < 0) return;
-    const lv = (BC_LINES[bcBot] || []).filter((ln) => d.lines && d.lines[ln.name] && d.lines[ln.name][i]).map((ln) => `<span style="color:${ln.color}">${esc(ln.label.split(' (')[0])} ${(/** @type {Object<string, number[]>} */ (d.lines))[ln.name][i].toFixed(ln.scale === 'rsi' ? 1 : dp)}</span>`).join(' · ');
+    const lv = (BC_LINES[bcBot] || []).filter((ln) => d.lines && d.lines[ln.name] && d.lines[ln.name][i] && !bcHidden.has(ln.name === 'BOXB' ? 'BOXT' : ln.name) && (!bcStrat || !ln.strategies.length || ln.strategies.includes(bcStrat))).map((ln) => `<span style="color:${ln.color}">${esc(ln.label.split(' (')[0])} ${(/** @type {Object<string, number[]>} */ (d.lines))[ln.name][i].toFixed(ln.scale === 'rsi' ? 1 : dp)}</span>`).join(' · ');
     const b = at[i];
     const tx = b ? [...b.buy.map((x) => `<b style="color:#2BB673">BUY</b> ${esc(x.strategy)} at ${x.entry}`), ...b.sell.map((x) => `<b style="color:#F0503C">SELL</b> ${esc(x.strategy)} at ${x.entry}`),
       ...b.exit.map((x) => `<b>EXIT</b> ${esc(x.strategy)} ${x.side} at ${x.exit} → <span class="${plCls(x.pl)}">${money(x.pl)}</span> (${esc(x.reason)})`)].join('<br>') : '';
-    $('bc-tip').innerHTML = `${localTime(new Date(d.t[i] * 1000).toISOString())} · O ${d.o[i]} H ${d.h[i]} L ${d.l[i]} C ${d.c[i]}${lv ? '<br>' + lv : ''}${tx ? '<br>' + tx : ''}`;
+    const gx = (sigAt[i] || []).map((g) => `<b style="color:#E0A526">${esc(g.s)} ${esc(g.side)}</b> ${g.ok ? 'signal (enters at the next candle)' : 'turn blocked: ' + esc(g.why)}`).join('<br>');
+    $('bc-tip').innerHTML = `${localTime(new Date(d.t[i] * 1000).toISOString())} · O ${d.o[i]} H ${d.h[i]} L ${d.l[i]} C ${d.c[i]}${lv ? '<br>' + lv : ''}${gx ? '<br>' + gx : ''}${tx ? '<br>' + tx : ''}`;
   });
-  const last = d.t.length - 1, up = bcBot === 't' ? (bcFiles.trendLive ? bcFiles.trendLive.updated : (bcFiles.trend ? bcFiles.trend.updated : '')) : (bcFiles.botLive[bcBot] ? (/** @type {BotChartJSON} */ (bcFiles.botLive[bcBot])).updated : '');
+  const last = d.t.length - 1, up = bcBot === 't' ? (bcFiles.trendLive ? bcFiles.trendLive.updated : (bcFiles.trend ? bcFiles.trend.updated : '')) : (bcFiles.botLive[bcBot] ? (/** @type {BotChartJSON} */ (bcFiles.botLive[bcBot])).updated : ((bcFiles.bot[bcBot] || { updated: '' }).updated));
   $('bc-note').textContent = `${bcMkt.replace('_', '/')} ${bcTf} · updated ${up ? localTime(up) : '—'} · last candle ${localTime(new Date(d.t[last] * 1000).toISOString())}${d.forming ? ' (still forming)' : ''} · ${trades.length} trades of ${bcStrat || 'all strategies'} on this chart.`
     + '';
 }
-for (const [id, set] of /** @type {[string, (v: string) => void][]} */ ([['bc-tf', (v) => { bcTf = v || 'M5'; }], ['bc-strat', (v) => { bcStrat = v; }], ['bc-mkt', (v) => { bcMkt = v || 'XAU_USD'; }]])) {
+for (const [id, set] of /** @type {[string, (v: string) => void][]} */ ([['bc-tf', (v) => { bcTf = v || 'M5'; }], ['bc-strat', (v) => { bcStrat = v; if (bcBot === 's' && v) bcTf = v === 'GM30' ? 'M30' : v === 'GH4' ? 'H4' : 'H1'; }], ['bc-mkt', (v) => { bcMkt = v || 'XAU_USD'; }]])) {
   $(id).addEventListener('click', (ev) => {
     const b = /** @type {HTMLElement} */ (ev.target).closest('button'); if (!b) return;
     set(b.getAttribute('data-v') || '');
@@ -2021,7 +2042,7 @@ document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && $('bch
 $('bc-legend').addEventListener('click', (ev) => {
   const b = /** @type {HTMLElement} */ (ev.target).closest('button'); if (!b) return;
   const k = b.getAttribute('data-l') || '';
-  if (k === '#boxes') bcBoxes = !bcBoxes; else if (k === '#labels') bcLabels = !bcLabels;
+  if (k === '#boxes') bcBoxes = !bcBoxes; else if (k === '#signals') bcSignals = !bcSignals; else if (k === '#labels') bcLabels = !bcLabels;
   else if (bcHidden.has(k)) bcHidden.delete(k); else bcHidden.add(k);
   drawBotChart();
 });

@@ -39,7 +39,7 @@
   <h1>Connect this browser once</h1>
   <p>Enter the two secrets from your phone setup. They are saved in this browser only, so do this only on your own phone or computer.</p>
   <section>
-    <label for="oIn">Orders topic (starts with top4-orders-)</label>
+    <label for="oIn" id="oLab">Orders topic (starts with top4-orders-)</label>
     <div class="row"><input id="oIn" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"></div>
     <label for="cIn" style="margin-top:14px">Your code</label>
     <div class="row"><input id="cIn" type="password" inputmode="numeric" autocomplete="off"><button type="submit">Save</button></div>
@@ -71,21 +71,22 @@
 'use strict';
 const q = new URLSearchParams(location.hash.slice(1));
 const site = q.get('from') === 'site', id = q.get('id') || '', key = q.get('k') || '', opened = Date.now();
-const STORE = 'top4-orders';
+const PRE = /^(BES60|CHEB60|IMP)\//.test(id) ? 'trio-orders' : 'top4-orders', STORE = PRE;     // each bot has its own secret orders topic
+const el = (i) => document.getElementById(i);
 /** @typedef {{o: string, c: string}} Saved */
 /** @returns {Saved} */
 function saved() { try { const x = JSON.parse(localStorage.getItem(STORE) || '{}'); return { o: String(x.o || ''), c: String(x.c || '') }; } catch (e) { return { o: '', c: '' }; } }
 /** @param {Saved} x */
 function keep(x) { try { localStorage.setItem(STORE, JSON.stringify(x)); return true; } catch (e) { return false; } }
+el('oLab').textContent = `Orders topic (starts with ${PRE}-)`;
 let mine = saved();
 let topic = site ? mine.o : (q.get('o') || '');
 const side = q.get('side') || '', entry = Number(q.get('e')), stop = Number(q.get('s')), target = q.has('t') ? Number(q.get('t')) : NaN;
-const el = (i) => document.getElementById(i);
 const money = (n) => Number.isFinite(n) ? n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : 'none';
 function say(text, kind) { const s = el('say'); s.textContent = text; s.className = kind || ''; s.hidden = false; }
 
 const topicOk = (x) => /^[\w-]{6,64}$/.test(x);
-const good = (site || (topicOk(topic) && /^[0-9a-f]{24}$/.test(key))) && /^(GH1|GM30|SBO|GH4)\/[\w.:+-]+$/.test(id) && (side === 'buy' || side === 'sell');
+const good = (site || (topicOk(topic) && /^[0-9a-f]{24}$/.test(key))) && /^(GH1|GM30|SBO|GH4|BES60|CHEB60|IMP)\/[\w.:+-]+$/.test(id) && (side === 'buy' || side === 'sell');
 if (!good) say('Open this page with the "Change price" button of a trade, in an alert or on the dashboard.');
 else {
   const dir = side === 'buy' ? 1 : -1;
@@ -94,7 +95,7 @@ else {
   el('setup').addEventListener('submit', (ev) => {
     ev.preventDefault();
     const o = el('oIn').value.trim().replace(/^(https?:\/\/)?ntfy\.sh\//, ''), c = el('cIn').value.trim();
-    if (!/^top4-orders-[\w-]+$/.test(o)) return say('The topic must be the full name that starts with top4-orders-.', 'bad');
+    if (!new RegExp('^' + PRE + '-[\\w-]+$').test(o)) return say(`The topic must be the full name that starts with ${PRE}-.`, 'bad');
     if (!/^\S{4,}$/.test(c)) return say('Enter your code.', 'bad');
     mine = { o, c }; topic = o; el('cIn').value = '';
     say(keep(mine) ? 'Saved. Tap Status first to test it.' : 'This browser cannot save it. It works until you close this page.', 'ok');
